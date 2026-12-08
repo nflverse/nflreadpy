@@ -219,6 +219,11 @@ class TestSeasonalDataLoaders:
         assert isinstance(df, pl.DataFrame)
         assert len(df) >= 0
 
+    def test_load_officials_2001_season(self):
+        """Test load_officials with 2001, the first season."""
+        df = nfl.load_officials(2001)
+        assert df["season"].unique().to_list() == [2001]
+
     def test_load_participation_2024_season(self):
         """Test load_participation with 2024 season."""
         df = nfl.load_participation(2024)

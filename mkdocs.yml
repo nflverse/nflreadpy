@@ -9,8 +9,8 @@ theme:
   font:
     text: IBM Plex Sans
     code: IBM Plex Mono
-  logo: assets/nflverse.png
-  favicon: assets/nflverse.png
+  logo: assets/icon.svg
+  favicon: assets/favicon.png
 
   palette:
     - scheme: default

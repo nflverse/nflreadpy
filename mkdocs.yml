@@ -45,7 +45,7 @@ nav:
   - Changelog: CHANGELOG.md
   - Automation Status: https://nflreadr.nflverse.com/articles/nflverse_data_schedule.html
   - Data Dictionaries: https://nflreadr.nflverse.com/articles/index.html
-  - nflverse GitHub: https://github.com/nflverse
+  - nflverse: https://nflverse.com
 
 not_in_nav: |
   CONTRIBUTING.md

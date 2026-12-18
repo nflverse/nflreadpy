@@ -43,8 +43,8 @@ nav:
     - Cache Management: api/cache.md
     - Utilities: api/utils.md
   - Changelog: CHANGELOG.md
-  - Automation Status: https://nflreadr.nflverse.com/articles/nflverse_data_schedule.html
-  - Data Dictionaries: https://nflreadr.nflverse.com/articles/index.html
+  - Automation Status: https://status.nflverse.com
+  - Data Dictionaries: https://nflverse.com/dictionaries
   - nflverse: https://nflverse.com
 
 not_in_nav: |

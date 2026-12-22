@@ -39,7 +39,7 @@ from .load_trades import load_trades
 from .metadata import get_metadata
 from .utils_date import get_current_season, get_current_week
 from .utils_gameid import nflverse_game_id
-from .utils_name_cleaning import clean_homeaway, clean_team_abbrs
+from .utils_name_cleaning import clean_homeaway, clean_player_names, clean_team_abbrs
 
 __all__ = [
     # Core loading functions
@@ -74,6 +74,7 @@ __all__ = [
     "get_metadata",
     "nflverse_game_id",
     "clear_cache",
+    "clean_player_names",
     "clean_team_abbrs",
     "clean_homeaway",
     # datasets

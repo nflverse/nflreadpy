@@ -22,8 +22,9 @@ def _team_abbr_lookup(current_location: bool) -> dict[str, str]:
 def _match_team_abbrs(abbr: pl.Series, current_location: bool) -> pl.Series:
     """Standardize team abbreviations. Names without a match become null."""
     lookup = _team_abbr_lookup(current_location)
-    names = abbr.str.to_uppercase()
-    return names.replace(lookup).set(~names.is_in(list(lookup)), None)
+    return abbr.str.to_uppercase().replace_strict(
+        lookup, default=None, return_dtype=pl.Utf8
+    )
 
 
 @overload

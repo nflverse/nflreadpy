@@ -4,6 +4,7 @@ import polars as pl
 
 from .datasets import team_abbr_mapping
 from .downloader import get_downloader
+from .metadata import copy_metadata
 
 
 def load_teams(current: bool = True) -> pl.DataFrame:
@@ -28,8 +29,9 @@ def load_teams(current: bool = True) -> pl.DataFrame:
     df = downloader.download("nflverse-data", "teams/teams_colors_logos")
 
     if current:
-        df = df.filter(
+        current_teams = df.filter(
             pl.col("team_abbr").is_in(team_abbr_mapping()["value"].to_list())
         )
+        df = copy_metadata(df, current_teams)
 
     return df

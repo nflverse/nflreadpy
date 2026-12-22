@@ -93,6 +93,7 @@ pbp_pandas = pbp.to_pandas()
 - `clear_cache()` - Clear cached data
 - `get_current_season()` - Get current NFL season
 - `get_current_week()` - Get current NFL week
+- `get_metadata()` - Get nflverse metadata (data type, last update) of loaded data
 - `clean_team_abbrs()` - Standardize NFL team abbreviations
 - `clean_homeaway()` - Convert home/away data to one row per team
 - `nflverse_game_id()` - Build nflverse game IDs
@@ -125,6 +126,23 @@ update_config(
     user_agent="nflreadpy/v0.1.1",
 )
 ```
+
+## Data updates
+
+nflverse parquet files record when they were last updated. nflreadpy reads this
+on download, and `get_metadata()` returns it (requires Polars 1.30 or newer).
+
+```python
+import nflreadpy as nfl
+
+pbp = nfl.load_pbp(2025)
+
+nfl.get_metadata(pbp)
+# {'nflverse_timestamp': '2026-08-13 08:26:02 EDT', 'nflverse_type': 'play by play data'}
+```
+
+`get_metadata()` returns `{}` for csv files and parquet files without metadata. Loading
+several seasons gives the metadata of the last file, like nflreadr.
 
 ## Getting help
 

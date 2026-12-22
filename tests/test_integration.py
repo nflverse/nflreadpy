@@ -2,6 +2,7 @@
 
 import importlib
 import pkgutil
+import re
 
 import polars as pl
 import pytest
@@ -376,3 +377,22 @@ class TestDataQuality:
         assert len(df) > 0
         # Should have ~272 games per season (17 weeks * 16 games + playoffs)
         assert len(df) > 250
+
+
+@pytest.mark.network
+class TestMetadata:
+    """Test the nflverse metadata stored in the parquet files."""
+
+    @pytest.mark.skipif(
+        not hasattr(pl, "read_parquet_metadata"), reason="Requires Polars 1.30"
+    )
+    def test_load_pbp_2025_metadata(self):
+        """Test that the 2025 pbp file has the nflverse metadata."""
+        df = nfl.load_pbp(2025)
+        metadata = nfl.get_metadata(df)
+        assert metadata["nflverse_type"] == "play by play data"
+        # Stored in America/Toronto time, e.g. "2026-08-13 08:26:02 EDT"
+        assert re.fullmatch(
+            r"\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2} E[SD]T",
+            metadata["nflverse_timestamp"],
+        )

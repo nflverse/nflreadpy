@@ -1,6 +1,8 @@
 # nflreadpy devel
 
 * **Breaking change:** `load_teams()` gains the argument `current` and now returns only the current teams with standardized abbreviations by default, matching nflreadr. Use `load_teams(current=False)` to keep historical and alternate abbreviations. (#48)
+* Added `clean_team_abbrs()` to standardize team abbreviations, team names and nicknames. (#36)
+* `team_abbr_mapping()` and `team_abbr_mapping_norelocate()` now include `"AZ"` for Arizona.
 
 ---
 

@@ -191,4 +191,4 @@ this project:
 - You can [open an issue](https://github.com/nflverse/nflreadpy/issues/new/choose) if
 you’d like to request a feature or report a bug/error.
 
-- If you’d like to contribute code, please check out [the contribution guidelines](.github/CONTRIBUTING.md).
+- If you’d like to contribute code, please check out [the contribution guidelines](https://nflreadpy.nflverse.com/CONTRIBUTING/).

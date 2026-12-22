@@ -34,6 +34,9 @@ uv sync --dev
 # Run tests
 uv run pytest
 
+# Run only the tests that don't download data
+uv run pytest -m "not network"
+
 # Format code
 uv run ruff format
 

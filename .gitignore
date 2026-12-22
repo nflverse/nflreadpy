@@ -72,3 +72,6 @@ Thumbs.db
 
 # uv
 .uv_cache/
+
+# Claude Code
+.claude/settings.local.json

@@ -53,7 +53,9 @@ for season in seasons:
 ### Testing
 - Update `tests/test_integration.py` when adding new functions
 - Add import tests for all new load functions
-- Update the `expected_exports` list in `test_all_exports()`
+- Export tests derive from `nfl.__all__`, so add new functions there
+- Mark tests that download data with `@pytest.mark.network` (others fail on network access)
+- `tests/conftest.py` gives each test the default config and an empty temporary cache
 
 ## Common Mistakes to Avoid
 

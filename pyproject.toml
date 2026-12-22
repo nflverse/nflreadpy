@@ -4,7 +4,7 @@ build-backend = "uv_build"
 
 [project]
 name = "nflreadpy"
-version = "0.1.7"
+version = "0.1.6"
 description = "A Python package for downloading NFL data from nflverse repositories"
 readme = "README.md"
 license = "MIT"
@@ -22,6 +22,7 @@ classifiers = [
     "Programming Language :: Python :: 3.11",
     "Programming Language :: Python :: 3.12",
     "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
     "Topic :: Scientific/Engineering :: Information Analysis",
     "Topic :: Software Development :: Libraries :: Python Modules",
 ]
@@ -44,7 +45,8 @@ dev = [
     "pytest-cov>=4.0.0",
     "ruff>=0.1.0",
     "mypy>=1.5.0",
-    "pre-commit>=3.0.0",
+    # Python 3.10 would lock an old filelock with open security alerts
+    "pre-commit>=3.0.0; python_version >= '3.11'",
     "types-requests>=2.32.4.20250809",
     "types-tqdm>=4.67.0.20250809",
     "mkdocs>=1.6.1",
@@ -108,6 +110,9 @@ testpaths = ["tests"]
 python_files = ["test_*.py"]
 python_classes = ["Test*"]
 python_functions = ["test_*"]
+markers = [
+    "network: downloads data (deselect with `-m 'not network'`)",
+]
 
 [tool.coverage.run]
 source = ["src"]

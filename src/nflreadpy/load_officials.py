@@ -10,7 +10,8 @@ def load_officials(seasons: int | list[int] | bool | None = True) -> pl.DataFram
     """
     Load NFL officials data.
 
-    Data covers NFL officials assigned to games from 2015 onwards.
+    Data covers NFL officials assigned to games from 2001 onwards, extracted
+    from the NFL's official game reports.
 
     Args:
         seasons: Season(s) to load. If True (default), loads all available data.
@@ -18,8 +19,8 @@ def load_officials(seasons: int | list[int] | bool | None = True) -> pl.DataFram
                 If None, loads current season.
 
     Returns:
-        Polars DataFrame with officials data including referee assignments,\
-        crew information, and game details.
+        Polars DataFrame with one row per official and game: name, position,
+        jersey number and nflverse official ID (e.g. "OFF0001").
 
     See Also:
         <https://nflreadr.nflverse.com/reference/load_officials.html>
@@ -36,11 +37,11 @@ def load_officials(seasons: int | list[int] | bool | None = True) -> pl.DataFram
         elif isinstance(seasons, int):
             seasons = [seasons]
 
-        # Validate seasons (2015 minimum)
+        # Validate seasons (2001 minimum)
         current_season = get_current_season()
         for season in seasons:
-            if not isinstance(season, int) or season < 2015 or season > current_season:
-                raise ValueError(f"Season must be between 2015 and {current_season}")
+            if not isinstance(season, int) or season < 2001 or season > current_season:
+                raise ValueError(f"Season must be between 2001 and {current_season}")
 
         # Filter the dataframe by season
         if "season" in df.columns:

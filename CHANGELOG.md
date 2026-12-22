@@ -1,3 +1,9 @@
+# nflreadpy devel
+
+* **Breaking change:** `load_teams()` gains the argument `current` and now returns only the current teams with standardized abbreviations by default, matching nflreadr. Use `load_teams(current=False)` to keep historical and alternate abbreviations. (#48)
+
+---
+
 # nflreadpy v0.1.6
 Release date: 2026-12-22
 

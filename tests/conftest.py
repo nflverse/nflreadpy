@@ -13,14 +13,13 @@ from nflreadpy.cache import get_cache_manager
 def _isolated_config_and_cache(monkeypatch, tmp_path_factory):
     """Run each test with the default config and an empty, temporary cache.
 
-    Ignores the developer's `NFLREADPY_*` variables, `.env` file and cache directory.
+    Ignores the developer's `NFLREADPY_*` variables and cache directory.
     """
-    work_dir = tmp_path_factory.mktemp("nflreadpy")
+    cache_dir = tmp_path_factory.mktemp("nflreadpy") / "cache"
     for name in list(os.environ):
         if name.upper().startswith("NFLREADPY_"):
             monkeypatch.delenv(name)
-    monkeypatch.setenv("NFLREADPY_CACHE_DIR", str(work_dir / "cache"))
-    monkeypatch.chdir(work_dir)
+    monkeypatch.setenv("NFLREADPY_CACHE_DIR", str(cache_dir))
     monkeypatch.setattr(config_module, "config", config_module.NflreadpyConfig())
     monkeypatch.setattr(get_cache_manager(), "_memory_cache", {})
 

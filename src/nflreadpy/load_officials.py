@@ -3,8 +3,8 @@
 import polars as pl
 
 from .downloader import get_downloader
-from .metadata import copy_metadata
 from .utils_date import get_current_season
+from .utils_seasons import filter_seasons, resolve_seasons
 
 
 def load_officials(seasons: int | list[int] | bool | None = True) -> pl.DataFrame:
@@ -26,26 +26,8 @@ def load_officials(seasons: int | list[int] | bool | None = True) -> pl.DataFram
     See Also:
         <https://nflreadr.nflverse.com/reference/load_officials.html>
     """
-    downloader = get_downloader()
-
-    # Load the full officials dataset
-    df = downloader.download("nflverse-data", "officials/officials")
-
-    # Filter by seasons if specified
     if seasons is not True:
-        if seasons is None:
-            seasons = [get_current_season()]
-        elif isinstance(seasons, int):
-            seasons = [seasons]
+        seasons = resolve_seasons(seasons, get_current_season(), min_season=2001)
 
-        # Validate seasons (2001 minimum)
-        current_season = get_current_season()
-        for season in seasons:
-            if not isinstance(season, int) or season < 2001 or season > current_season:
-                raise ValueError(f"Season must be between 2001 and {current_season}")
-
-        # Filter the dataframe by season
-        if "season" in df.columns:
-            df = copy_metadata(df, df.filter(pl.col("season").is_in(seasons)))
-
-    return df
+    df = get_downloader().download("nflverse-data", "officials/officials")
+    return df if seasons is True else filter_seasons(df, seasons)

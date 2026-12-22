@@ -2,9 +2,8 @@
 
 import polars as pl
 
-from .downloader import get_downloader
-from .metadata import copy_metadata
 from .utils_date import get_current_season
+from .utils_seasons import download_seasons, resolve_seasons
 
 
 def load_depth_charts(seasons: int | list[int] | bool | None = None) -> pl.DataFrame:
@@ -28,31 +27,7 @@ def load_depth_charts(seasons: int | list[int] | bool | None = None) -> pl.DataF
     Data Dictionary:
         <https://nflreadr.nflverse.com/articles/dictionary_depth_charts.html>
     """
-    if seasons is None:
-        seasons = [get_current_season(roster=True)]
-    elif seasons is True:
-        # Load all available seasons (2001 to current)
-        current_season = get_current_season(roster=True)
-        seasons = list(range(2001, current_season + 1))
-    elif isinstance(seasons, int):
-        seasons = [seasons]
-
-    # Validate seasons
-    current_season = get_current_season(roster=True)
-    for season in seasons:
-        if not isinstance(season, int) or season < 2001 or season > current_season:
-            raise ValueError(f"Season must be between 2001 and {current_season}")
-
-    downloader = get_downloader()
-    dataframes = []
-
-    for season in seasons:
-        path = f"depth_charts/depth_charts_{season}"
-        df = downloader.download("nflverse-data", path, season=season)
-        dataframes.append(df)
-
-    if len(dataframes) == 1:
-        return dataframes[0]
-    else:
-        combined = pl.concat(dataframes, how="diagonal_relaxed")
-        return copy_metadata(dataframes[-1], combined)
+    seasons = resolve_seasons(seasons, get_current_season(roster=True), min_season=2001)
+    return download_seasons(
+        "nflverse-data", "depth_charts/depth_charts_{season}", seasons
+    )

@@ -3,8 +3,8 @@
 import polars as pl
 
 from .downloader import get_downloader
-from .metadata import copy_metadata
 from .utils_date import get_current_season
+from .utils_seasons import filter_seasons, resolve_seasons
 
 
 def load_combine(seasons: int | list[int] | bool | None = True) -> pl.DataFrame:
@@ -26,20 +26,7 @@ def load_combine(seasons: int | list[int] | bool | None = True) -> pl.DataFrame:
     Data Dictionary:
         <https://nflreadr.nflverse.com/articles/dictionary_combine.html>
     """
-    downloader = get_downloader()
-
-    # Load the full combine dataset
-    df = downloader.download("nflverse-data", "combine/combine")
-
-    # Filter by seasons if specified
-    if seasons is not True:
-        if seasons is None:
-            seasons = [get_current_season()]
-        elif isinstance(seasons, int):
-            seasons = [seasons]
-
-        # Filter the dataframe by season
-        if "season" in df.columns:
-            df = copy_metadata(df, df.filter(pl.col("season").is_in(seasons)))
-
-    return df
+    df = get_downloader().download("nflverse-data", "combine/combine")
+    if seasons is True:
+        return df
+    return filter_seasons(df, resolve_seasons(seasons, get_current_season()))

@@ -5,8 +5,8 @@ from typing import Literal
 import polars as pl
 
 from .downloader import get_downloader
-from .metadata import copy_metadata
 from .utils_date import get_current_season
+from .utils_seasons import filter_seasons, resolve_seasons
 
 
 def load_nextgen_stats(
@@ -38,29 +38,10 @@ def load_nextgen_stats(
     if stat_type not in ["passing", "receiving", "rushing"]:
         raise ValueError("stat_type must be 'passing', 'receiving', or 'rushing'")
 
-    if seasons is None:
-        seasons = [get_current_season()]
-    elif seasons is True:
-        # Load all available seasons (2016 to current)
-        current_season = get_current_season()
-        seasons = list(range(2016, current_season + 1))
-    elif isinstance(seasons, int):
-        seasons = [seasons]
-
-    # Validate seasons
-    current_season = get_current_season()
-    for season in seasons:
-        if not isinstance(season, int) or season < 2016 or season > current_season:
-            raise ValueError(f"Season must be between 2016 and {current_season}")
-
-    downloader = get_downloader()
+    seasons = resolve_seasons(seasons, get_current_season(), min_season=2016)
 
     # Load the full dataset for the stat type
-    path = f"nextgen_stats/ngs_{stat_type}"
-    df = downloader.download("nflverse-data", path, stat_type=stat_type)
-
-    # Filter by seasons
-    if "season" in df.columns:
-        df = copy_metadata(df, df.filter(pl.col("season").is_in(seasons)))
-
-    return df
+    df = get_downloader().download(
+        "nflverse-data", f"nextgen_stats/ngs_{stat_type}", stat_type=stat_type
+    )
+    return filter_seasons(df, seasons)

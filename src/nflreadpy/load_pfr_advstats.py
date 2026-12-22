@@ -5,8 +5,8 @@ from typing import Literal
 import polars as pl
 
 from .downloader import get_downloader
-from .metadata import copy_metadata
 from .utils_date import get_current_season
+from .utils_seasons import download_seasons, filter_seasons, resolve_seasons
 
 
 def load_pfr_advstats(
@@ -51,84 +51,22 @@ def load_pfr_advstats(
     if summary_level not in ["week", "season"]:
         raise ValueError("summary_level must be 'week' or 'season'")
 
-    # Handle seasons parameter
-    if seasons is None:
-        seasons = [get_current_season()]
-    elif seasons is True:
-        # Load all available seasons (2018-current)
-        current_season = get_current_season()
-        seasons = list(range(2018, current_season + 1))
-    elif isinstance(seasons, int):
-        seasons = [seasons]
+    seasons = resolve_seasons(seasons, get_current_season(), min_season=2018)
 
-    # Validate seasons
-    current_season = get_current_season()
-    for season in seasons:
-        if not isinstance(season, int) or season < 2018 or season > current_season:
-            raise ValueError(f"Season must be between 2018 and {current_season}")
-
-    if summary_level == "season":
-        return _load_pfr_advstats_season(seasons, stat_type)
-    else:
-        return _load_pfr_advstats_week(seasons, stat_type)
-
-
-def _load_pfr_advstats_week(
-    seasons: list[int],
-    stat_type: Literal["pass", "rush", "rec", "def"],
-) -> pl.DataFrame:
-    """
-    Load weekly Pro Football Reference advanced statistics.
-
-    Args:
-        seasons: List of seasons to load.
-        stat_type: Type of statistics to load.
-
-    Returns:
-        Polars DataFrame with weekly advanced statistics.
-    """
-    downloader = get_downloader()
-    dataframes = []
-
-    for season in seasons:
-        path = f"pfr_advstats/advstats_week_{stat_type}_{season}"
-        df = downloader.download(
+    if summary_level == "week":
+        return download_seasons(
             "nflverse-data",
-            path,
-            season=season,
+            f"pfr_advstats/advstats_week_{stat_type}_{{season}}",
+            seasons,
             stat_type=stat_type,
-            summary_level="week",
+            summary_level=summary_level,
         )
-        dataframes.append(df)
 
-    if len(dataframes) == 1:
-        return dataframes[0]
-    else:
-        combined = pl.concat(dataframes, how="diagonal_relaxed")
-        return copy_metadata(dataframes[-1], combined)
-
-
-def _load_pfr_advstats_season(
-    seasons: list[int],
-    stat_type: Literal["pass", "rush", "rec", "def"],
-) -> pl.DataFrame:
-    """
-    Load season-level Pro Football Reference advanced statistics.
-
-    Args:
-        stat_type: Type of statistics to load.
-
-    Returns:
-        Polars DataFrame with season-level advanced statistics.
-    """
-    downloader = get_downloader()
-    path = f"pfr_advstats/advstats_season_{stat_type}"
-    df = downloader.download(
-        repository="nflverse-data",
-        path=path,
+    # One file with all seasons
+    df = get_downloader().download(
+        "nflverse-data",
+        f"pfr_advstats/advstats_season_{stat_type}",
         stat_type=stat_type,
-        summary_level="season",
+        summary_level=summary_level,
     )
-    # Filter the dataframe by season
-    df = copy_metadata(df, df.filter(pl.col("season").is_in(seasons)))
-    return df
+    return filter_seasons(df, seasons)

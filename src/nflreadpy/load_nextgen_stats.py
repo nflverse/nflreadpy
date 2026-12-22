@@ -10,7 +10,7 @@ from .utils_date import get_current_season
 
 
 def load_nextgen_stats(
-    seasons: int | list[int] | bool | None = None,
+    seasons: int | list[int] | bool | None = True,
     stat_type: Literal["passing", "receiving", "rushing"] = "passing",
 ) -> pl.DataFrame:
     """
@@ -19,9 +19,10 @@ def load_nextgen_stats(
     Data available since 2016.
 
     Args:
-        seasons: Season(s) to load. If None, loads current season.
-                If True, loads all available data since 2016.
+        seasons: Season(s) to load. If True (default), loads all available
+                data since 2016.
                 If int or list of ints, loads specified season(s).
+                If None, loads current season.
         stat_type: Type of stats to load. Options: "passing", "receiving", "rushing".
 
     Returns:

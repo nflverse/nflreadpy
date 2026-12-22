@@ -11,6 +11,30 @@ import nflreadpy as nfl
 from nflreadpy.downloader import get_downloader
 
 
+class TestSeasonsArgument:
+    """Test loaders that filter one file with all seasons."""
+
+    @pytest.mark.parametrize("loader", [nfl.load_trades, nfl.load_nextgen_stats])
+    @pytest.mark.parametrize(
+        ("args", "expected"),
+        [
+            ([], [2016, 2023, 2024]),
+            ([True], [2016, 2023, 2024]),
+            ([2023], [2023]),
+            ([[2016, 2024]], [2016, 2024]),
+            ([None], [2024]),
+        ],
+    )
+    def test_seasons(self, monkeypatch, loader, args, expected):
+        """Test that all seasons are the default and others are filtered."""
+        data = pl.DataFrame({"season": [2016, 2023, 2024]})
+        monkeypatch.setattr(get_downloader(), "download", lambda *args, **kwargs: data)
+        module = importlib.import_module(loader.__module__)
+        monkeypatch.setattr(module, "get_current_season", lambda: 2024)
+
+        assert loader(*args)["season"].to_list() == expected
+
+
 class TestImports:
     """Test that all functions can be imported successfully."""
 

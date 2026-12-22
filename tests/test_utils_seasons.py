@@ -33,7 +33,7 @@ def paths(monkeypatch):
     """Replace the download and collect the requested paths."""
     paths = []
 
-    def download(repository, path, **kwargs):
+    def download(repository, path):
         paths.append(path)
         df = pl.DataFrame({"season": [2023, 2024, 2025, 2026]})
         return attach_metadata(df, {"nflverse_type": path})

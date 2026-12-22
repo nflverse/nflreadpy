@@ -38,3 +38,53 @@ def test_cache_mode_off_stores_nothing():
     cache.set(URL, pl.DataFrame({"a": [1]}))
     assert cache.get(URL) is None
     assert cache.size()["memory_entries"] == 0
+
+
+def test_memory_cache_is_protected_from_changes():
+    """Changing a stored or returned frame in place must not change the cache."""
+    cache = get_cache_manager()
+    original = pl.DataFrame({"a": [1, 2]})
+    df = original.clone()
+
+    cache.set(URL, df)
+    for frame in (df, cache.get(URL)):
+        frame.insert_column(0, pl.Series("b", [3, 4]))
+        frame[0, "a"] = 99
+        assert cache.get(URL).equals(original)
+
+
+def test_corrupted_cache_file_is_removed():
+    update_config(cache_mode="filesystem")
+    cache = get_cache_manager()
+    cache.set(URL, pl.DataFrame({"a": [1]}))
+    (file_path,) = get_config().cache_dir.glob("*.parquet")
+    file_path.write_bytes(b"not a parquet file")
+
+    with pytest.warns(UserWarning, match="Failed to read cache file"):
+        assert cache.get(URL) is None
+    assert not file_path.exists()
+
+
+def test_unusable_cache_dir_warns(tmp_path):
+    """A cache that can't be written must not break loading data."""
+    file_path = tmp_path / "file"
+    file_path.touch()
+    update_config(cache_mode="filesystem", cache_dir=file_path / "cache")
+    cache = get_cache_manager()
+
+    assert cache.get(URL) is None
+    with pytest.warns(UserWarning, match="Failed to write cache file"):
+        cache.set(URL, pl.DataFrame({"a": [1]}))
+
+
+@pytest.mark.parametrize("cache_mode", ["memory", "filesystem"])
+def test_expired_entries_are_removed(cache_mode):
+    update_config(cache_mode=cache_mode)
+    cache = get_cache_manager()
+    cache.set(URL, pl.DataFrame({"a": [1]}))
+    update_config(cache_duration=0)
+
+    assert cache.get(URL) is None
+    size = cache.size()
+    assert size["memory_entries"] == 0
+    assert size.get("filesystem_entries", 0) == 0

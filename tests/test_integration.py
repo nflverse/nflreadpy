@@ -97,8 +97,9 @@ class TestParticipationWithPbp:
         """Replace the download and collect the requested paths."""
         paths = []
 
-        def download(repository, path, season):
+        def download(repository, path):
             paths.append(path)
+            season = int(path[-4:])
             game = f"{season}_01_A_B"
             if path.startswith("pbp/"):
                 return pl.DataFrame(

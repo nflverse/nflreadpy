@@ -16,6 +16,10 @@
 * `load_rosters_weekly()` now switches to the new season on March 15 like `load_rosters()`, matching nflreadr. Before, it rejected the new season until the season started.
 * `load_player_stats()` and `load_team_stats()` now raise an error for seasons before 1999 or after the current season.
 * Load functions now raise a clear error for invalid or empty `seasons`.
+* Changing a loaded data frame in place no longer changes the data in the memory cache.
+* nflreadpy now warns if it can't read or write a file in the filesystem cache. A cache directory that can't be created no longer stops the download.
+* Downloads with `verbose=True` are faster for large files.
+* The filesystem cache uses new file names, so data is downloaded once more. Use `clear_cache()` to remove the old files.
 * Added `get_metadata()` to get the data type and last update time that nflverse parquet files store. Requires Polars 1.30 or newer. (#14)
 
 ---

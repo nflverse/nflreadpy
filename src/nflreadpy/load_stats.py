@@ -40,8 +40,6 @@ def _load_stats(
         "nflverse-data",
         f"stats_{stat_type}/stats_{stat_type}_{level_str}_{{season}}",
         seasons,
-        summary_level=summary_level,
-        stat_type=stat_type,
     )
 
 

@@ -28,12 +28,19 @@ Examples:
 
 import hashlib
 import time
+import warnings
+from contextlib import suppress
 from pathlib import Path
 
 import polars as pl
 
 from .config import CacheMode, get_config
-from .metadata import attach_metadata, attached_metadata, read_file_metadata
+from .metadata import (
+    attach_metadata,
+    attached_metadata,
+    copy_metadata,
+    read_file_metadata,
+)
 
 
 class CacheManager:
@@ -51,18 +58,16 @@ class CacheManager:
         """Initialize a new CacheManager instance."""
         self._memory_cache: dict[str, tuple[pl.DataFrame, float]] = {}
 
-    def _get_cache_key(self, url: str, **kwargs: str | int | float | bool) -> str:
-        """Generate a unique cache key from URL and parameters.
+    def _get_cache_key(self, url: str) -> str:
+        """Generate a unique cache key from the URL.
 
         Args:
             url: The data source URL.
-            **kwargs: Additional parameters that affect the data.
 
         Returns:
             MD5 hash string to use as cache key.
         """
-        key_string = f"{url}_{str(sorted(kwargs.items()))}"
-        return hashlib.md5(key_string.encode()).hexdigest()
+        return hashlib.md5(url.encode()).hexdigest()
 
     def _get_file_path(self, cache_key: str) -> Path:
         """Get the filesystem path for storing cached data.
@@ -71,19 +76,15 @@ class CacheManager:
             cache_key: The unique cache identifier.
 
         Returns:
-            Path to the cache file (creates directory if needed).
+            Path to the cache file.
         """
-        config = get_config()
-        cache_dir = config.cache_dir
-        cache_dir.mkdir(parents=True, exist_ok=True)
-        return cache_dir / f"{cache_key}.parquet"
+        return get_config().cache_dir / f"{cache_key}.parquet"
 
-    def get(self, url: str, **kwargs: str | int | float | bool) -> pl.DataFrame | None:
+    def get(self, url: str) -> pl.DataFrame | None:
         """Retrieve cached data if available and not expired.
 
         Args:
             url: The data source URL.
-            **kwargs: Additional parameters that were used when caching.
 
         Returns:
             Cached DataFrame if available and valid, None otherwise.
@@ -97,7 +98,7 @@ class CacheManager:
         if config.cache_mode == CacheMode.OFF:
             return None
 
-        cache_key = self._get_cache_key(url, **kwargs)
+        cache_key = self._get_cache_key(url)
         current_time = time.time()
 
         # Try memory cache first
@@ -106,7 +107,8 @@ class CacheManager:
             if cached_item:
                 data, timestamp = cached_item
                 if current_time - timestamp < config.cache_duration:
-                    return data
+                    # Changes to the returned frame must not affect the cache
+                    return copy_metadata(data, data.clone())
                 else:
                     # Remove expired item
                     del self._memory_cache[cache_key]
@@ -125,23 +127,22 @@ class CacheManager:
                     else:
                         # Remove expired cache file
                         file_path.unlink(missing_ok=True)
-                except Exception as e:
-                    if config.verbose:
-                        print(f"Failed to read cache file {file_path}: {e}")
+                except (pl.exceptions.PolarsError, OSError) as e:
+                    warnings.warn(
+                        f"Failed to read cache file {file_path}: {e}", stacklevel=2
+                    )
                     # Remove corrupted cache file
-                    file_path.unlink(missing_ok=True)
+                    with suppress(OSError):
+                        file_path.unlink(missing_ok=True)
 
         return None
 
-    def set(
-        self, url: str, data: pl.DataFrame, **kwargs: str | int | float | bool
-    ) -> None:
+    def set(self, url: str, data: pl.DataFrame) -> None:
         """Store data in the cache.
 
         Args:
             url: The data source URL.
             data: The DataFrame to cache.
-            **kwargs: Additional parameters that affect the data.
 
         Note:
             Storage location depends on cache mode configuration:
@@ -154,25 +155,28 @@ class CacheManager:
         if config.cache_mode == CacheMode.OFF:
             return
 
-        cache_key = self._get_cache_key(url, **kwargs)
+        cache_key = self._get_cache_key(url)
 
         # Store in memory cache
         if config.cache_mode == CacheMode.MEMORY:
-            self._memory_cache[cache_key] = (data, time.time())
+            copy = copy_metadata(data, data.clone())
+            self._memory_cache[cache_key] = (copy, time.time())
 
         # Store in filesystem cache
         elif config.cache_mode == CacheMode.FILESYSTEM:
             file_path = self._get_file_path(cache_key)
             try:
+                file_path.parent.mkdir(parents=True, exist_ok=True)
                 # Keep the nflverse metadata in the cache file
                 metadata = attached_metadata(data)
                 if metadata:
                     data.write_parquet(file_path, metadata=metadata)
                 else:
                     data.write_parquet(file_path)
-            except Exception as e:
-                if config.verbose:
-                    print(f"Failed to write cache file {file_path}: {e}")
+            except (pl.exceptions.PolarsError, OSError) as e:
+                warnings.warn(
+                    f"Failed to write cache file {file_path}: {e}", stacklevel=2
+                )
 
     def clear(self) -> None:
         """Clear all cache entries.

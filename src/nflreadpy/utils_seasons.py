@@ -62,16 +62,13 @@ def _as_season(value: Any) -> int | None:
         return None
 
 
-def download_seasons(
-    repository: str, path: str, seasons: list[int], **cache_args: Any
-) -> pl.DataFrame:
+def download_seasons(repository: str, path: str, seasons: list[int]) -> pl.DataFrame:
     """Download one file per season and combine them.
 
     Args:
         repository: The repository name (e.g., 'nflverse-data').
         path: Path of the files, with `{season}` as placeholder.
         seasons: Seasons to load, from `resolve_seasons()`.
-        **cache_args: Additional parameters for caching.
 
     Returns:
         The combined data with the metadata of the last file.
@@ -81,9 +78,7 @@ def download_seasons(
 
     downloader = get_downloader()
     dataframes = [
-        downloader.download(
-            repository, path.format(season=season), season=season, **cache_args
-        )
+        downloader.download(repository, path.format(season=season))
         for season in seasons
     ]
     if len(dataframes) == 1:

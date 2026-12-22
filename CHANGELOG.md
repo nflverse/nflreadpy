@@ -2,6 +2,8 @@
 
 * **Breaking change:** `load_teams()` gains the argument `current` and now returns only the current teams with standardized abbreviations by default, matching nflreadr. Use `load_teams(current=False)` to keep historical and alternate abbreviations. (#48)
 * **Breaking change:** `clear_cache()` no longer has the argument `pattern`, matching nflreadr. It never worked: with a pattern, nothing was removed. (#74)
+* **Breaking change:** `load_nextgen_stats()` now loads all seasons by default, matching nflreadr. Use `load_nextgen_stats(seasons=None)` to load only the current season.
+* `load_trades()` gains the argument `seasons`. It still loads all seasons by default.
 * nflreadpy now requires Polars 1.0.0 or newer. (#89)
 * Added `clean_team_abbrs()` to standardize team abbreviations, team names and nicknames. (#36)
 * `team_abbr_mapping()` and `team_abbr_mapping_norelocate()` now include `"AZ"` for Arizona.

@@ -8,7 +8,6 @@ import polars as pl
 import pytest
 
 import nflreadpy as nfl
-from nflreadpy.config import update_config
 from nflreadpy.downloader import get_downloader
 
 
@@ -384,6 +383,9 @@ class TestDataQuality:
 class TestMetadata:
     """Test the nflverse metadata stored in the parquet files."""
 
+    @pytest.mark.skipif(
+        not hasattr(pl, "read_parquet_metadata"), reason="Requires Polars 1.30"
+    )
     def test_load_pbp_2025_metadata(self):
         """Test that the 2025 pbp file has the nflverse metadata."""
         df = nfl.load_pbp(2025)
@@ -394,14 +396,3 @@ class TestMetadata:
             r"\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2} E[SD]T",
             metadata["nflverse_timestamp"],
         )
-
-    def test_load_pbp_2025_data_updated_line(self, capsys):
-        """Test that the "Data updated" line is printed when turned on."""
-        update_config(show_metadata=True)
-        try:
-            nfl.load_pbp(2025)
-        finally:
-            update_config(show_metadata=None)
-
-        output = capsys.readouterr().out
-        assert "nflverse play by play data | Data updated: " in output

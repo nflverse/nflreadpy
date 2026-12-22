@@ -59,8 +59,7 @@ pbp_pandas = pbp.to_pandas()
 ## Data updates
 
 [`get_metadata()`](api/utils.md) returns the nflverse data type and last update
-time of loaded data. Set `show_metadata` to print a "Data updated" line when a
-file with metadata is loaded.
+time of loaded data. It requires Polars 1.30 or newer.
 
 ## Getting help
 

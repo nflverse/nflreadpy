@@ -6,7 +6,7 @@
 * `team_abbr_mapping()` and `team_abbr_mapping_norelocate()` now include `"AZ"` for Arizona.
 * Added `nflverse_game_id()` to build nflverse game IDs from season, week and teams. (#40)
 * Added `clean_homeaway()` to convert data with one row per game to one row per team. (#35)
-* Added `get_metadata()` and the `show_metadata` option for the nflverse timestamps stored in parquet files
+* Added `get_metadata()` to get the data type and last update time that nflverse parquet files store. Requires Polars 1.30 or newer. (#14)
 
 ---
 

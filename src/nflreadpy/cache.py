@@ -37,7 +37,7 @@ from pathlib import Path
 import polars as pl
 
 from .config import CacheMode, get_config
-from .metadata import attach_metadata, get_metadata, read_file_metadata
+from .metadata import attach_metadata, attached_metadata, read_file_metadata
 
 
 class CacheManager:
@@ -169,7 +169,7 @@ class CacheManager:
             file_path = self._get_file_path(cache_key)
             try:
                 # Keep the nflverse metadata in the cache file
-                metadata = get_metadata(data)
+                metadata = attached_metadata(data)
                 if metadata:
                     data.write_parquet(file_path, metadata=metadata)
                 else:

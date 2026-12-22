@@ -32,7 +32,7 @@ def load_schedules(seasons: int | list[int] | bool | None = True) -> pl.DataFram
 
     # Validate and clean roof values (matching nflreadr logic)
     if "roof" in df.columns:
-        valid_roof_values = ["dome", "outdoors", "closed", "open"]
+        valid_roof_values = ["closed", "dome", "outdoors", "open", "retractable"]
         cleaned = df.with_columns(
             pl.when(pl.col("roof").is_in(valid_roof_values))
             .then(pl.col("roof"))

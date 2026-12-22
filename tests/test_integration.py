@@ -36,6 +36,14 @@ class TestSeasonsArgument:
         assert loader(*args)["season"].to_list() == expected
 
 
+def test_load_schedules_roof(monkeypatch):
+    """Test that only valid roof values are kept, like in nflreadr."""
+    valid = ["closed", "dome", "outdoors", "open", "retractable"]
+    data = pl.DataFrame({"season": 2025, "roof": [*valid, "", "unknown", None]})
+    monkeypatch.setattr(get_downloader(), "download", lambda *args: data)
+    assert nfl.load_schedules()["roof"].to_list() == [*valid, None, None, None]
+
+
 class TestEspnQbr:
     """Test load_espn_qbr function with a fake download."""
 

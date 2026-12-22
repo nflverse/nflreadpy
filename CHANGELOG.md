@@ -21,6 +21,7 @@
 * nflreadpy now warns if it can't read or write a file in the filesystem cache. A cache directory that can't be created no longer stops the download.
 * Downloads with `verbose=True` are faster for large files.
 * The filesystem cache uses new file names, so data is downloaded once more. Use `clear_cache()` to remove the old files.
+* `load_schedules()` now keeps the `roof` value `"retractable"`, matching nflreadr. Before, it was replaced with a missing value.
 
 ---
 

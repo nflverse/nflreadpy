@@ -43,6 +43,46 @@ jobs:
         if: ${{ !cancelled() }}
         run: uv run mypy src
 
+  polars-versions:
+    runs-on: ubuntu-latest
+
+    name: Polars (${{ matrix.name }})
+
+    # The other jobs use the Polars version in `uv.lock`
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # Same version as the minimum in `pyproject.toml`
+          - name: oldest
+            polars: "polars==1.0.0"
+            python-version: "3.10"
+          # New Polars versions drop old Pythons early, so use a recent one
+          - name: latest
+            polars: "polars>=2"
+            python-version: "3.14"
+
+    env:
+      UV_PYTHON: ${{ matrix.python-version }}
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v6
+        with:
+          enable-cache: true
+          version: "0.14.0"
+
+      - name: Install the project
+        run: uv sync --locked --all-extras --dev
+
+      - name: Show Polars version
+        run: uv run --with "${{ matrix.polars }}" python -c "import polars; print(polars.__version__)"
+
+      - name: Run tests
+        run: uv run --with "${{ matrix.polars }}" pytest tests -vv
+
   ci-check:
     runs-on: ${{ matrix.os }}
 

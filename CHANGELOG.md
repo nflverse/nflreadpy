@@ -4,6 +4,7 @@
 * Added `clean_team_abbrs()` to standardize team abbreviations, team names and nicknames. (#36)
 * `team_abbr_mapping()` and `team_abbr_mapping_norelocate()` now include `"AZ"` for Arizona.
 * Added `nflverse_game_id()` to build nflverse game IDs from season, week and teams. (#40)
+* Added `clean_homeaway()` to convert data with one row per game to one row per team. (#35)
 
 ---
 

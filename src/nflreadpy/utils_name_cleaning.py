@@ -1,6 +1,8 @@
 """Name cleaning functions for nflreadpy."""
 
+import re
 import warnings
+from collections.abc import Sequence
 from functools import lru_cache
 from typing import overload
 
@@ -116,3 +118,72 @@ def clean_team_abbrs(
         return cleaned.to_list()
     result: str | None = cleaned.item()
     return result
+
+
+def _team_perspective(
+    dataframe: pl.DataFrame, team: str, opponent: str
+) -> pl.DataFrame:
+    """Rename columns and set the location from the view of the home or away team."""
+
+    def rename(column: str) -> str:
+        for pattern, replacement in (
+            (f"^{team}_", "team_"),
+            (f"^{opponent}_", "opponent_"),
+            (f"_{team}$", ""),
+            (f"_{opponent}$", "_opponent"),
+            ("team_team", "team"),
+            ("opponent_team", "opponent"),
+        ):
+            column = re.sub(pattern, replacement, column)
+        return column
+
+    location = pl.lit(team)
+    if "location" in dataframe.columns:
+        is_neutral = pl.col("location") == "Neutral"
+        location = pl.when(is_neutral).then(pl.lit("neutral")).otherwise(location)
+
+    return dataframe.rename(
+        {name: rename(name) for name in dataframe.columns}
+    ).with_columns(location.alias("location"))
+
+
+def clean_homeaway(
+    dataframe: pl.DataFrame, invert: str | Sequence[str] | None = None
+) -> pl.DataFrame:
+    """
+    Convert data with one row per game to one row per team.
+
+    Args:
+        dataframe: A Polars DataFrame with pairs of home and away columns, marked by
+            the prefixes `home_` and `away_` or the suffixes `_home` and `_away`.
+        invert: Column name(s) to multiply by -1 in the rows of the away team, e.g.
+            `["result", "spread_line"]`. Use the names of the returned columns.
+
+    Returns:
+        A Polars DataFrame with two rows per input row, the home team first. The\
+        prefixes become `team_` and `opponent_`, the suffixes are dropped or become\
+        `_opponent`, and `home_team` and `away_team` become `team` and `opponent`.\
+        The column `location` is `"home"` or `"away"`, or `"neutral"` in both rows if\
+        it is `"Neutral"` in the input.
+
+    Raises:
+        ValueError: If a home column has no matching away column, or vice versa.
+
+    See Also:
+        <https://nflreadr.nflverse.com/reference/clean_homeaway.html>
+    """
+    if not isinstance(dataframe, pl.DataFrame):
+        raise TypeError("argument `dataframe` must be a Polars DataFrame")
+
+    home = _team_perspective(dataframe, "home", "away")
+    away = _team_perspective(dataframe, "away", "home")
+    if unmatched := set(home.columns) - set(away.columns):
+        raise ValueError(f"Home and away columns don't match: {sorted(unmatched)}")
+    if invert is not None:
+        away = away.with_columns(pl.col(invert) * -1)
+
+    # Put the two rows of each game next to each other, home team first
+    row = pl.int_range(0, 2 * dataframe.height)
+    return pl.concat([home, away.select(home.columns)], how="vertical_relaxed").sort(
+        row % dataframe.height, row
+    )

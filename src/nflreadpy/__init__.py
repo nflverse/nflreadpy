@@ -10,7 +10,6 @@ from importlib.metadata import version
 __version__ = version("nflreadpy")
 
 from .cache import clear_cache
-from .clean_homeaway import clean_homeaway
 from .datasets import (
     player_name_mapping,
     team_abbr_mapping,
@@ -38,7 +37,7 @@ from .load_teams import load_teams
 from .load_trades import load_trades
 from .utils_date import get_current_season, get_current_week
 from .utils_gameid import nflverse_game_id
-from .utils_name_cleaning import clean_team_abbrs
+from .utils_name_cleaning import clean_homeaway, clean_team_abbrs
 
 __all__ = [
     # Core loading functions
@@ -67,12 +66,12 @@ __all__ = [
     "load_ff_rankings",
     "load_ff_opportunity",
     # Utility functions
-    "clean_homeaway",
     "get_current_season",
     "get_current_week",
     "nflverse_game_id",
     "clear_cache",
     "clean_team_abbrs",
+    "clean_homeaway",
     # datasets
     "team_abbr_mapping",
     "team_abbr_mapping_norelocate",

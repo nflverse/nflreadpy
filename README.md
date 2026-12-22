@@ -94,6 +94,7 @@ pbp_pandas = pbp.to_pandas()
 - `get_current_season()` - Get current NFL season
 - `get_current_week()` - Get current NFL week
 - `clean_team_abbrs()` - Standardize NFL team abbreviations
+- `clean_homeaway()` - Convert home/away data to one row per team
 - `nflverse_game_id()` - Build nflverse game IDs
 
 ## Configuration

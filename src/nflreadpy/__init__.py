@@ -37,6 +37,7 @@ from .load_teams import load_teams
 from .load_trades import load_trades
 from .utils_date import get_current_season, get_current_week
 from .utils_gameid import nflverse_game_id
+from .utils_name_cleaning import clean_team_abbrs
 
 __all__ = [
     # Core loading functions
@@ -69,6 +70,7 @@ __all__ = [
     "get_current_week",
     "nflverse_game_id",
     "clear_cache",
+    "clean_team_abbrs",
     # datasets
     "team_abbr_mapping",
     "team_abbr_mapping_norelocate",

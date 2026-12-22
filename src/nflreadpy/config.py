@@ -99,7 +99,6 @@ class NflreadpyConfig(BaseSettings):
 
     model_config = SettingsConfigDict(
         env_prefix="NFLREADPY_",
-        env_file=".env",
         case_sensitive=False,
         extra="ignore",
         validate_assignment=True,
@@ -170,18 +169,18 @@ def update_config(**kwargs: Any) -> None:
 def reset_config() -> None:
     """Reset all configuration settings to their default values.
 
-    This will restore all settings to their initial state, clearing any
-    programmatic or environment variable overrides.
+    This discards all changes made with `update_config()`. `NFLREADPY_*`
+    environment variables are read again and still override the defaults.
 
     Example:
         ```python
         # Make some changes
-        update_config(cache_mode="off", verbose=False)
+        update_config(cache_mode="off", verbose=True)
 
         # Reset everything back to defaults
         reset_config()
 
-        # Now cache_mode is "memory" and verbose is True again
+        # Now cache_mode is "memory" and verbose is False again
         ```
     """
     global config

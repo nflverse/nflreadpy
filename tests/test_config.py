@@ -121,3 +121,18 @@ def test_reset_config_restores_defaults():
     assert config is config_module.config
     assert config.verbose is False
     assert config.timeout == 30
+
+
+def test_config_ignores_dotenv_file(tmp_path):
+    # The working directory is `tmp_path`, see `_reset()`
+    (tmp_path / ".env").write_text("NFLREADPY_TIMEOUT=99\nNFLREADPY_CACHE=off\n")
+    config = NflreadpyConfig()
+    assert config.timeout == 30
+    assert config.cache_mode is CacheMode.MEMORY
+
+
+def test_reset_config_reads_environment_variables_again(monkeypatch):
+    monkeypatch.setenv("NFLREADPY_TIMEOUT", "99")
+    update_config(timeout=5)
+    reset_config()
+    assert get_config().timeout == 99

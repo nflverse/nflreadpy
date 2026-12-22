@@ -5,6 +5,7 @@
 * **Breaking change:** `load_nextgen_stats()` now loads all seasons by default, matching nflreadr. Use `load_nextgen_stats(seasons=None)` to load only the current season.
 * `load_trades()` gains the argument `seasons`. It still loads all seasons by default.
 * nflreadpy now requires Polars 1.0.0 or newer. (#89)
+* `load_participation()` gains the argument `include_pbp` to join play-by-play data, matching nflreadr.
 * Added `load_espn_qbr()` to load ESPN's Total QBR by season or week. (#91)
 * Added `clean_team_abbrs()` to standardize team abbreviations, team names and nicknames. (#36)
 * `team_abbr_mapping()` and `team_abbr_mapping_norelocate()` now include `"AZ"` for Arizona.

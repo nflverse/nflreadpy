@@ -9,6 +9,7 @@ import pytest
 
 import nflreadpy as nfl
 from nflreadpy.downloader import get_downloader
+from nflreadpy.metadata import attach_metadata, attached_metadata
 
 
 class TestSeasonsArgument:
@@ -86,6 +87,79 @@ class TestEspnQbr:
         with pytest.raises(ValueError, match="summary_type"):
             nfl.load_espn_qbr(summary_type="weekly")
         assert paths == []
+
+
+class TestParticipationWithPbp:
+    """Test load_participation(include_pbp=True) with fake downloads."""
+
+    @pytest.fixture(autouse=True)
+    def paths(self, monkeypatch):
+        """Replace the download and collect the requested paths."""
+        paths = []
+
+        def download(repository, path, season):
+            paths.append(path)
+            game = f"{season}_01_A_B"
+            if path.startswith("pbp/"):
+                return pl.DataFrame(
+                    {
+                        "play_id": [1.0, 2.0, 4.0],
+                        "game_id": [game] * 3,
+                        "old_game_id": ["pbp"] * 3,
+                        "desc": ["one", "two", "four"],
+                    }
+                )
+            # play_id is an integer before 2023
+            dtype = pl.Int32 if season < 2023 else pl.Float64
+            df = pl.DataFrame(
+                {
+                    "nflverse_game_id": [game] * 3,
+                    "old_game_id": ["participation"] * 3,
+                    "play_id": pl.Series([3, 2, 1], dtype=dtype),
+                    "n_offense": [13, 12, 11],
+                }
+            )
+            return attach_metadata(
+                df, {"nflverse_type": "x", "nflverse_timestamp": str(season)}
+            )
+
+        monkeypatch.setattr(get_downloader(), "download", download)
+        module = importlib.import_module("nflreadpy.load_participation")
+        monkeypatch.setattr(module, "get_current_week", lambda **kwargs: 22)
+        monkeypatch.setattr(module, "get_current_season", lambda: 2024)
+        return paths
+
+    def test_default_does_not_load_pbp(self, paths):
+        """Test that pbp is only loaded on request."""
+        df = nfl.load_participation(2024)
+        assert paths == ["pbp_participation/pbp_participation_2024"]
+        assert "desc" not in df.columns
+
+    @pytest.mark.parametrize("seasons", [2022, 2023, [2022, 2023]])
+    def test_include_pbp(self, seasons):
+        """Test that plays in both datasets are joined and sorted."""
+        df = nfl.load_participation(seasons, include_pbp=True)
+        years = seasons if isinstance(seasons, list) else [seasons]
+        n = len(years)
+        expected = pl.DataFrame(
+            {
+                "nflverse_game_id": [f"{y}_01_A_B" for y in years for _ in range(2)],
+                "play_id": [1.0, 2.0] * n,
+                "n_offense": [11, 12] * n,
+                "old_game_id": ["pbp"] * 2 * n,
+                "desc": ["one", "two"] * n,
+            }
+        )
+        assert df.equals(expected)
+        assert df.columns == expected.columns
+
+    def test_metadata(self):
+        """Test that the type is replaced and the timestamp is kept."""
+        df = nfl.load_participation(2024, include_pbp=True)
+        assert attached_metadata(df) == {
+            "nflverse_type": "play-by-play participation",
+            "nflverse_timestamp": "2024",
+        }
 
 
 class TestImports:
@@ -320,6 +394,13 @@ class TestSeasonalDataLoaders:
         df = nfl.load_participation(2024)
         assert isinstance(df, pl.DataFrame)
         assert len(df) >= 0
+
+    def test_load_participation_include_pbp(self):
+        """Test load_participation joined with pbp for both types of play_id."""
+        df = nfl.load_participation([2022, 2024], include_pbp=True)
+        assert df["season"].unique().sort().to_list() == [2022, 2024]
+        assert {"offense_personnel", "epa"} <= set(df.columns)
+        assert not df.select("nflverse_game_id", "play_id").is_duplicated().any()
 
     def test_load_draft_picks_2024_season(self):
         """Test load_draft_picks with 2024 season."""

@@ -3,11 +3,15 @@
 import polars as pl
 
 from .downloader import get_downloader
-from .metadata import copy_metadata
+from .load_pbp import load_pbp
+from .metadata import attach_metadata, attached_metadata, copy_metadata
 from .utils_date import get_current_season, get_current_week
 
 
-def load_participation(seasons: int | list[int] | bool | None = None) -> pl.DataFrame:
+def load_participation(
+    seasons: int | list[int] | bool | None = None,
+    include_pbp: bool = False,
+) -> pl.DataFrame:
     """
     Load NFL participation data.
 
@@ -17,10 +21,13 @@ def load_participation(seasons: int | list[int] | bool | None = None) -> pl.Data
         seasons: Season(s) to load. If None, loads current season.
                 If True, loads all available data since 2016.
                 If int or list of ints, loads specified season(s).
+        include_pbp: If True, also loads play-by-play data and joins it to the
+                participation data. Only plays in both datasets are returned.
 
     Returns:
         Polars DataFrame with participation data including player involvement\
-        on specific plays and snap participation details.
+        on specific plays and snap participation details, optionally joined\
+        with play-by-play data.
 
     See Also:
         <https://nflreadr.nflverse.com/reference/load_participation.html>
@@ -58,7 +65,30 @@ def load_participation(seasons: int | list[int] | bool | None = None) -> pl.Data
         dataframes.append(df)
 
     if len(dataframes) == 1:
-        return dataframes[0]
+        participation = dataframes[0]
     else:
         combined = pl.concat(dataframes, how="diagonal_relaxed")
-        return copy_metadata(dataframes[-1], combined)
+        participation = copy_metadata(dataframes[-1], combined)
+
+    if not include_pbp:
+        return participation
+
+    return _join_pbp(participation, load_pbp(seasons))
+
+
+def _join_pbp(participation: pl.DataFrame, pbp: pl.DataFrame) -> pl.DataFrame:
+    """Join play-by-play data to participation data, like nflreadr."""
+    keys = ["nflverse_game_id", "play_id"]
+    # The type of play_id differs between the files, and joins need equal types
+    play_id = pl.col("play_id").cast(pl.Float64)
+
+    # Both have old_game_id, keep the one of pbp
+    left = participation.drop("old_game_id").with_columns(play_id)
+    right = pbp.rename({"game_id": "nflverse_game_id"}).with_columns(play_id)
+
+    joined = left.join(right, on=keys, how="inner").sort(keys)
+    joined = joined.select(*keys, pl.exclude(keys))
+
+    metadata = attached_metadata(participation)
+    metadata["nflverse_type"] = "play-by-play participation"
+    return attach_metadata(joined, metadata)

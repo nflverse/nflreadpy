@@ -1,5 +1,6 @@
 # nflreadpy devel
 
+* `update_config()` now validates and converts values (e.g. a `str` `cache_dir` becomes a `Path`), and `NflreadpyConfig` can be built by field name. (#75)
 * update `load_participation()` season assertions to use improved week-level logic.
 * Added `team_abbr_mapping()`, `team_abbr_mapping_norelocate()`, and `player_name_mapping()`
 * Adjust season start date calculation to be the Wednesday after Labor Day instead of Thursday.

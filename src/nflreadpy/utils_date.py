@@ -1,10 +1,17 @@
 """Date utility functions for nflreadpy."""
 
-from datetime import date
+from datetime import date, timedelta
 
 import polars as pl
 
 from .metadata import quiet_metadata
+
+
+def _season_start(year: int) -> date:
+    """Return the season start: the Wednesday following Labor Day (first Monday in September)."""
+    first = date(year, 9, 1)
+    labor_day = first + timedelta(days=(0 - first.weekday()) % 7)
+    return labor_day + timedelta(days=2)
 
 
 def get_current_season(roster: bool = False) -> int:
@@ -33,26 +40,18 @@ def get_current_season(roster: bool = False) -> int:
         march_15 = date(current_year, 3, 15)
         return current_year if today >= march_15 else current_year - 1
     else:
-        # Season logic: current year after Thursday following Labor Day
-        # Labor Day is first Monday in September
-        # Find first Monday in September
-        for day in range(1, 8):
-            if date(current_year, 9, day).weekday() == 0:  # Monday
-                labor_day = date(current_year, 9, day)
-                break
-
-        # Wednesday following Labor Day because NFL is dumb - Tan 2026
-        season_start = date(labor_day.year, labor_day.month, labor_day.day + 2)
+        # Season logic: current year after Wednesday following Labor Day
+        season_start = _season_start(current_year)
         return current_year if today >= season_start else current_year - 1
 
 
-def get_current_week(use_date: bool = False, **kwargs) -> int:
+def get_current_week(use_date: bool = False, **kwargs: bool) -> int:
     """
     Get the current NFL week (rough approximation).
 
     Args:
         use_date:
-            - If `True`, calculates week as the number of weeks since Thursday following Labor Day.
+            - If `True`, calculates week as the number of weeks since Wednesday following Labor Day.
             - If `False`, loads schedules via `load_schedules(seasons = get_current_season(**kwargs))` and returns week of the next game.
         **kwargs:
             Arguments passed on to `get_current_season()`
@@ -72,12 +71,7 @@ def get_current_week(use_date: bool = False, **kwargs) -> int:
         today = date.today()
         season_year = get_current_season(**kwargs)
 
-        # NFL season typically starts around first Thursday of September
-        # Find first Thursday in September
-        for day in range(1, 8):
-            if date(season_year, 9, day).weekday() == 3:  # Thursday
-                season_start = date(season_year, 9, day)
-                break
+        season_start = _season_start(season_year)
 
         if today < season_start:
             return 1
@@ -94,11 +88,11 @@ def get_current_week(use_date: bool = False, **kwargs) -> int:
         count_na_weeks = sched.select("result").null_count().item()
         if count_na_weeks == 0:
             # no NA values in result, return max(week)
-            return sched.select("week").drop_nulls().max().item()
+            return int(sched.select("week").drop_nulls().max().item())
         else:
             # there are NA values in result. Filter table to NA results only,
             # and return min(week)
-            return (
+            return int(
                 sched.filter(pl.col("result").is_null())
                 .select("week")
                 .drop_nulls()

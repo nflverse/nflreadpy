@@ -1,4 +1,4 @@
-# nflreadpy <a href='https://nflreadpy.nflverse.com'><img src='assets/nflverse.png' align="right" width="25%" min-width="120px" /></a>
+# nflreadpy <a href='https://nflreadpy.nflverse.com'><img src='assets/logo.png' align="right" width="25%" min-width="120px" /></a>
 <!-- badges: start -->
 [![PyPI status](https://img.shields.io/pypi/v/nflreadpy?style=flat-square&logo=python&label=pypi)](https://pypi.org/project/nflreadpy/)
 [![Dev status](https://img.shields.io/badge/dynamic/toml?url=https%3A%2F%2Fgithub.com%2Fnflverse%2Fnflreadpy%2Fraw%2Fmain%2Fpyproject.toml&query=%24.project.version&prefix=v&style=flat-square&label=dev%20version

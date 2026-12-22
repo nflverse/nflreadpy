@@ -68,26 +68,23 @@ class NflreadpyConfig(BaseSettings):
     cache_mode: CacheMode = Field(
         default=CacheMode.MEMORY,
         description="Cache mode for storing downloaded data. 'memory' caches in RAM (fast but temporary), 'filesystem' saves to disk (persistent), 'off' disables caching.",
-        alias="NFLREADPY_CACHE",
+        validation_alias="NFLREADPY_CACHE",
     )
 
     cache_dir: Path = Field(
         default_factory=lambda: Path(user_cache_dir("nflreadpy")),
         description="Directory path for filesystem cache storage. Only used when cache_mode is 'filesystem'. Defaults to system cache directory.",
-        alias="NFLREADPY_CACHE_DIR",
     )
 
     cache_duration: int = Field(
         default=86400,
         description="How long to keep cached data before re-downloading, in seconds. Default is 86400 (24 hours). Set to 0 to always refresh.",
-        alias="NFLREADPY_CACHE_DURATION",
     )
 
     # Progress and logging
     verbose: bool = Field(
         default=False,
         description="Enable verbose output including progress bars and download status messages. Set to False for silent operation.",
-        alias="NFLREADPY_VERBOSE",
     )
 
     show_metadata: bool | None = Field(
@@ -100,19 +97,19 @@ class NflreadpyConfig(BaseSettings):
     timeout: int = Field(
         default=30,
         description="HTTP request timeout in seconds. How long to wait for server responses before giving up. Increase for slow connections.",
-        alias="NFLREADPY_TIMEOUT",
     )
 
     user_agent: str = Field(
         default=f"nflverse/nflreadpy {version('nflreadpy')}",
         description="User agent string sent with HTTP requests. Identifies the client to servers. Default includes package name and version.",
-        alias="NFLREADPY_USER_AGENT",
     )
 
     model_config = SettingsConfigDict(
-        env_file=".env",
+        env_prefix="NFLREADPY_",
         case_sensitive=False,
         extra="ignore",
+        validate_assignment=True,
+        populate_by_name=True,
     )
 
 
@@ -180,18 +177,18 @@ def update_config(**kwargs: Any) -> None:
 def reset_config() -> None:
     """Reset all configuration settings to their default values.
 
-    This will restore all settings to their initial state, clearing any
-    programmatic or environment variable overrides.
+    This discards all changes made with `update_config()`. `NFLREADPY_*`
+    environment variables are read again and still override the defaults.
 
     Example:
         ```python
         # Make some changes
-        update_config(cache_mode="off", verbose=False)
+        update_config(cache_mode="off", verbose=True)
 
         # Reset everything back to defaults
         reset_config()
 
-        # Now cache_mode is "memory" and verbose is True again
+        # Now cache_mode is "memory" and verbose is False again
         ```
     """
     global config

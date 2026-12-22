@@ -65,7 +65,8 @@ def clean_team_abbrs(
         The cleaned team abbreviations in the same form as `abbr`: a string, a list,\
         or a Polars Series with the same name. Abbreviations are cleaned if they are\
         included in `team_abbr_mapping()` or `team_abbr_mapping_norelocate()`\
-        (depending on the value of `current_location`).
+        (depending on the value of `current_location`). Missing values stay missing\
+        and, unlike in nflreadr, don't cause a warning.
 
     See Also:
         <https://nflreadr.nflverse.com/reference/clean_team_abbrs.html>
@@ -96,8 +97,13 @@ def clean_team_abbrs(
         non_matches = original.filter(cleaned.is_null() & original.is_not_null())
         if len(non_matches) > 0:
             examples = non_matches.unique(maintain_order=True).head(10).to_list()
+            mapping = (
+                "team_abbr_mapping"
+                if current_location
+                else "team_abbr_mapping_norelocate"
+            )
             warnings.warn(
-                f"Abbreviations not found in `team_abbr_mapping()`: {', '.join(examples)}",
+                f"Abbreviations not found in `{mapping}()`: {', '.join(examples)}",
                 stacklevel=2,
             )
 

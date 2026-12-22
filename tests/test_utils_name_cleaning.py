@@ -82,8 +82,10 @@ def test_data_frame_columns():
 def test_non_matches_warn_if_verbose():
     """The warning about names without a match depends on `verbose`."""
     nfl.config.update_config(verbose=True)
-    with pytest.warns(UserWarning, match="not found.*: PIE$"):
+    with pytest.warns(UserWarning, match=r"`team_abbr_mapping\(\)`: PIE$"):
         nfl.clean_team_abbrs(["PIE", "KC", "PIE"])
+    with pytest.warns(UserWarning, match=r"`team_abbr_mapping_norelocate\(\)`: PIE$"):
+        nfl.clean_team_abbrs("PIE", current_location=False)
 
     nfl.config.update_config(verbose=False)
     with warnings.catch_warnings():

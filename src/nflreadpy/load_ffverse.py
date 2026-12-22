@@ -17,10 +17,6 @@ def load_ff_playerids() -> pl.DataFrame:
     Returns:
         Polars DataFrame with comprehensive player ID mappings across platforms.
 
-    Note:
-        This function loads data from an R data file (.rds). While Python cannot
-        directly read RDS files, we attempt to use CSV format if available.
-
     See Also:
         <https://nflreadr.nflverse.com/reference/load_ff_playerids.html>
     """

@@ -85,6 +85,7 @@ pbp_pandas = pbp.to_pandas()
 - `load_combine()` - nfl combine results
 - `load_depth_charts()` - depth charts
 - `load_trades()` - trades
+- `load_pfr_advstats()` - advanced stats from Pro Football Reference
 - `load_ff_playerids()` - ffverse/dynastyprocess player ids
 - `load_ff_rankings()` - fantasypros rankings
 - `load_ff_opportunity()` - expected yards, touchdowns, and fantasy points
@@ -99,6 +100,12 @@ pbp_pandas = pbp.to_pandas()
 - `clean_player_names()` - Clean player names to make joins by name easier
 - `clean_homeaway()` - Convert home/away data to one row per team
 - `nflverse_game_id()` - Build nflverse game IDs
+
+### Datasets
+
+- `team_abbr_mapping()` - Alternate team abbreviations and names
+- `team_abbr_mapping_norelocate()` - The same, but keeps the old locations of relocated teams
+- `player_name_mapping()` - Alternate player names
 
 ## Configuration
 

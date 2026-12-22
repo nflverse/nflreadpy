@@ -14,6 +14,11 @@ nflreadpy is a Python port of the R package nflreadr, providing access to NFL da
 - **uv** for package management and build system (not pip/setuptools)
 - **Ruff** for both linting and formatting (not Black + separate linter)
 
+### Lightweight by Design
+- nflreadpy aims to be lightweight: keep the number of dependencies small
+- Don't add runtime or optional dependencies without a maintainer's explicit agreement. Use the standard library or an existing dependency instead
+- When reviewing PRs, check `pyproject.toml` for new dependencies and question each one
+
 ### Package Structure
 - Modular design with separate `load_*.py` files matching nflreadr's structure
 - Separated utility modules (`utils_date.py`, not monolithic `utils.py`)

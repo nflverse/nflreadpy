@@ -17,6 +17,13 @@ Many hands make light work! Here are some ways you can contribute to this projec
 
 *   You can also bring up changes in the [nflverse discord](https://discord.com/invite/5Er2FBnnQa) and our team will be happy to discuss!
 
+### Keep it lightweight
+
+nflreadpy aims to be a lightweight package with few dependencies. Please don't add a new
+dependency if the standard library or one of the existing dependencies (e.g. Polars) can do
+the job. If you think a new one is really needed, open an issue first and explain why, so we
+can agree on it before you write the code. This also applies to optional dependencies.
+
 ### Tooling and Code Practices
 
 This project uses the following tooling:
@@ -33,6 +40,9 @@ uv sync --dev
 
 # Run tests
 uv run pytest
+
+# Run only the tests that don't download data
+uv run pytest -m "not network"
 
 # Format code
 uv run ruff format

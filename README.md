@@ -1,4 +1,4 @@
-# nflreadpy <a href='https://nflreadpy.nflverse.com'><img src='docs/assets/nflverse.png' align="right" width="25%" min-width="120px" /></a>
+# nflreadpy <a href='https://nflreadpy.nflverse.com'><img src='docs/assets/logo.png' align="right" width="25%" min-width="120px" /></a>
 <!-- badges: start -->
 [![PyPI status](https://img.shields.io/pypi/v/nflreadpy?style=flat-square&logo=python&label=pypi)](https://pypi.org/project/nflreadpy/)
 [![Dev status](https://img.shields.io/badge/dynamic/toml?url=https%3A%2F%2Fgithub.com%2Fnflverse%2Fnflreadpy%2Fraw%2Fmain%2Fpyproject.toml&query=%24.project.version&prefix=v&style=flat-square&label=dev%20version
@@ -68,6 +68,7 @@ pbp_pandas = pbp.to_pandas()
 - `load_pbp()` - play-by-play data
 - `load_player_stats()` - player game or season statistics
 - `load_team_stats()` - team game or season statistics
+- `load_teams()` - NFL team information, including abbreviations, names, colors, and logos
 - `load_schedules()` - game schedules and results
 - `load_players()` - player information
 - `load_rosters()` - team rosters
@@ -115,11 +116,11 @@ from nflreadpy.config import update_config
 
 update_config(
     cache_mode="memory",
-    cache_dir='~/my_cache_dir',
+    cache_dir="~/my_cache_dir",
     cache_duration=86400,
     verbose=False,
     timeout=30,
-    user_agent='nflreadpy/v0.1.1'
+    user_agent="nflreadpy/v0.1.1",
 )
 ```
 
@@ -192,4 +193,4 @@ this project:
 - You can [open an issue](https://github.com/nflverse/nflreadpy/issues/new/choose) if
 you’d like to request a feature or report a bug/error.
 
-- If you’d like to contribute code, please check out [the contribution guidelines](CONTRIBUTING.md).
+- If you’d like to contribute code, please check out [the contribution guidelines](https://nflreadpy.nflverse.com/CONTRIBUTING/).

@@ -35,6 +35,59 @@ class TestSeasonsArgument:
         assert loader(*args)["season"].to_list() == expected
 
 
+class TestEspnQbr:
+    """Test load_espn_qbr function with a fake download."""
+
+    @pytest.fixture(autouse=True)
+    def paths(self, monkeypatch):
+        """Replace the download and collect the requested paths."""
+        paths = []
+
+        def download(repository, path):
+            paths.append(path)
+            return pl.DataFrame({"season": [2006, 2023, 2024]})
+
+        monkeypatch.setattr(get_downloader(), "download", download)
+        module = importlib.import_module("nflreadpy.load_espn_qbr")
+        monkeypatch.setattr(module, "get_current_season", lambda: 2024)
+        return paths
+
+    @pytest.mark.parametrize(
+        ("args", "expected"),
+        [
+            ([], [2024]),
+            ([None], [2024]),
+            ([True], [2006, 2023, 2024]),
+            ([2023], [2023]),
+            ([[2006, 2024]], [2006, 2024]),
+        ],
+    )
+    def test_seasons(self, args, expected):
+        """Test that the current season is the default and others are filtered."""
+        assert nfl.load_espn_qbr(*args)["season"].to_list() == expected
+
+    def test_summary_type(self, paths):
+        """Test that each summary type loads its own file, season by default."""
+        nfl.load_espn_qbr()
+        nfl.load_espn_qbr(summary_type="season")
+        nfl.load_espn_qbr(summary_type="week")
+        season, week = "espn_data/qbr_season_level", "espn_data/qbr_week_level"
+        assert paths == [season, season, week]
+
+    @pytest.mark.parametrize("seasons", [2005, 2025, [2024, 2005], "2024"])
+    def test_invalid_season(self, paths, seasons):
+        """Test that invalid seasons fail before the download."""
+        with pytest.raises(ValueError, match="between 2006 and 2024"):
+            nfl.load_espn_qbr(seasons)
+        assert paths == []
+
+    def test_invalid_summary_type(self, paths):
+        """Test that an invalid summary type fails before the download."""
+        with pytest.raises(ValueError, match="summary_type"):
+            nfl.load_espn_qbr(summary_type="weekly")
+        assert paths == []
+
+
 class TestImports:
     """Test that all functions can be imported successfully."""
 
@@ -243,6 +296,13 @@ class TestSeasonalDataLoaders:
         df = nfl.load_nextgen_stats(2024, "passing")
         assert isinstance(df, pl.DataFrame)
         assert len(df) >= 0
+
+    @pytest.mark.parametrize("summary_type", ["season", "week"])
+    def test_load_espn_qbr_2024_season(self, summary_type):
+        """Test load_espn_qbr with 2024 season."""
+        df = nfl.load_espn_qbr(2024, summary_type)
+        assert df["season"].unique().to_list() == [2024]
+        assert "qbr_total" in df.columns
 
     def test_load_officials_2024_season(self):
         """Test load_officials with 2024 season."""

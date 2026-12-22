@@ -11,6 +11,7 @@
 ::: nflreadpy.load_snap_counts
 ::: nflreadpy.load_nextgen_stats
 ::: nflreadpy.load_ftn_charting
+::: nflreadpy.load_espn_qbr
 ::: nflreadpy.load_participation
 ::: nflreadpy.load_draft_picks
 ::: nflreadpy.load_injuries

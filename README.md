@@ -76,6 +76,7 @@ pbp_pandas = pbp.to_pandas()
 - `load_snap_counts()` - snap counts
 - `load_nextgen_stats()` - advanced stats from nextgenstats.nfl.com
 - `load_ftn_charting()` - charted stats from ftnfantasy.com/data
+- `load_espn_qbr()` - ESPN's Total QBR by season or week
 - `load_participation()` - participation data (historical)
 - `load_draft_picks()` - nfl draft picks
 - `load_injuries()` - injury statuses and practice participation

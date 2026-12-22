@@ -68,6 +68,7 @@ pbp_pandas = pbp.to_pandas()
 - `load_pbp()` - play-by-play data
 - `load_player_stats()` - player game or season statistics
 - `load_team_stats()` - team game or season statistics
+- `load_teams()` - NFL team information, including abbreviations, names, colors, and logos
 - `load_schedules()` - game schedules and results
 - `load_players()` - player information
 - `load_rosters()` - team rosters

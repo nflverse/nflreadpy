@@ -44,7 +44,7 @@ def get_current_season(roster: bool = False) -> int:
         return current_year if today >= season_start else current_year - 1
 
 
-def get_current_week(use_date: bool = False, **kwargs) -> int:
+def get_current_week(use_date: bool = False, **kwargs: bool) -> int:
     """
     Get the current NFL week (rough approximation).
 
@@ -90,11 +90,11 @@ def get_current_week(use_date: bool = False, **kwargs) -> int:
         count_na_weeks = sched.select("result").null_count().item()
         if count_na_weeks == 0:
             # no NA values in result, return max(week)
-            return sched.select("week").drop_nulls().max().item()
+            return int(sched.select("week").drop_nulls().max().item())
         else:
             # there are NA values in result. Filter table to NA results only,
             # and return min(week)
-            return (
+            return int(
                 sched.filter(pl.col("result").is_null())
                 .select("week")
                 .drop_nulls()

@@ -3,6 +3,7 @@
 * update `load_participation()` season assertions to use improved week-level logic.
 * Added `team_abbr_mapping()`, `team_abbr_mapping_norelocate()`, and `player_name_mapping()`
 * Adjust season start date calculation to be the Wednesday after Labor Day instead of Thursday.
+* `get_current_week(use_date=True)` now counts weeks from the same season start as `get_current_season()` (the Wednesday after Labor Day). It was one week ahead in years where the first Thursday of September comes before Labor Day, such as 2026. (#76)
 * `load_officials()` accepts seasons from 2001 (before: 2015). The officials data now comes from the NFL's official game reports: `game_id` is the nflverse game ID, `game_key` is gone, and the new `official_id` (e.g. `"OFF0001"`) identifies one spelling of a name.
 
 ---

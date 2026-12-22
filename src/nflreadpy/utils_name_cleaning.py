@@ -1,4 +1,8 @@
+"""Name cleaning functions for nflreadpy."""
+
 import warnings
+from functools import lru_cache
+from typing import overload
 
 import polars as pl
 
@@ -6,74 +10,103 @@ from .config import get_config
 from .datasets import team_abbr_mapping, team_abbr_mapping_norelocate
 
 
+@lru_cache(maxsize=2)
+def _team_abbr_lookup(current_location: bool) -> dict[str, str]:
+    """Read a team mapping once and keep the first match of each name, like R."""
+    mapping = (
+        team_abbr_mapping() if current_location else team_abbr_mapping_norelocate()
+    )
+    return dict(mapping.unique(subset="name", keep="first").iter_rows())
+
+
+def _match_team_abbrs(abbr: pl.Series, current_location: bool) -> pl.Series:
+    """Standardize team abbreviations. Names without a match become null."""
+    lookup = _team_abbr_lookup(current_location)
+    names = abbr.str.to_uppercase()
+    return names.replace(lookup).set(~names.is_in(list(lookup)), None)
+
+
+@overload
 def clean_team_abbrs(
-    abbr: str | list[str], current_location: bool = True, keep_non_matches: bool = True
-) -> list:
+    abbr: str, current_location: bool = True, keep_non_matches: bool = True
+) -> str | None: ...
+
+
+@overload
+def clean_team_abbrs(
+    abbr: list[str], current_location: bool = True, keep_non_matches: bool = True
+) -> list[str | None]: ...
+
+
+@overload
+def clean_team_abbrs(
+    abbr: pl.Series, current_location: bool = True, keep_non_matches: bool = True
+) -> pl.Series: ...
+
+
+def clean_team_abbrs(
+    abbr: str | list[str] | pl.Series,
+    current_location: bool = True,
+    keep_non_matches: bool = True,
+) -> str | list[str | None] | pl.Series | None:
     """
-    Standardize NFL Team Abbreviations.
+    Standardize NFL team abbreviations.
 
     Args:
-        abbr: a string or list of strings of abbreviations, full team names, or team nicknames.
-        current_location: If `True` (the default), the abbreviation of the most recent team
-            location will be used.
-        keep_non_matches: If `TRUE` (the default) an element of `abbr` that can't
+        abbr: Abbreviations, full team names, or team nicknames as a string, a list
+            of strings, or a Polars Series (e.g. a data frame column).
+        current_location: If `True` (the default), the abbreviation of the most recent
+            team location will be used.
+        keep_non_matches: If `True` (the default), an element of `abbr` that can't
             be matched to any of the internal mappings will be kept as is.
             Otherwise it will be replaced with `None`.
 
     Returns:
-        A string list with the length of `abbr` and cleaned team abbreviations\
-        if they are included in `team_abbr_mapping()` or `team_abbr_mapping_norelocate()`\
-        (depending on the value of `current_location`). Non matches may be replaced\
-        with `Nome` (depending on the value of `keep_non_matches`).
+        The cleaned team abbreviations in the same form as `abbr`: a string, a list,\
+        or a Polars Series with the same name. Abbreviations are cleaned if they are\
+        included in `team_abbr_mapping()` or `team_abbr_mapping_norelocate()`\
+        (depending on the value of `current_location`).
+
+    See Also:
+        <https://nflreadr.nflverse.com/reference/clean_team_abbrs.html>
     """
-    # if abbr is a single string, we split it to get a list
-    if isinstance(abbr, str):
-        abbr = abbr.split()
-
-    # error if abbr is no list
-    if not isinstance(abbr, list):
-        raise TypeError("argument `abbr` must be a string or a list of strings")
-
-    # make sure all elements of the abbr list are string
-    if not all(isinstance(elem, str) for elem in abbr):
-        raise TypeError("all values of `abbr` must be of type string")
-
-    # make sure other args are boolean
     if not isinstance(current_location, bool):
         raise TypeError("argument `current_location` must be boolean")
     if not isinstance(keep_non_matches, bool):
         raise TypeError("argument `keep_non_matches` must be boolean")
 
-    # load relevant mapping
-    mapping = (
-        team_abbr_mapping()
-        if current_location is True
-        else team_abbr_mapping_norelocate()
-    )
+    if isinstance(abbr, pl.Series):
+        if abbr.dtype not in (pl.Utf8, pl.Categorical, pl.Enum, pl.Null):
+            raise TypeError("argument `abbr` must be a Series of strings")
+        original = abbr.cast(pl.Utf8)
+    elif isinstance(abbr, str):
+        original = pl.Series([abbr], dtype=pl.Utf8)
+    elif isinstance(abbr, list):
+        if not all(elem is None or isinstance(elem, str) for elem in abbr):
+            raise TypeError("all values of `abbr` must be of type string")
+        original = pl.Series(abbr, dtype=pl.Utf8)
+    else:
+        raise TypeError(
+            "argument `abbr` must be a string, a list of strings, or a Polars Series"
+        )
 
-    # mapping is a polars df. Convert it to a dictionary. We could do the conversion with
-    # a polars join but the code below is just easier to read.
-    map_dict = dict(mapping.iter_rows())
+    cleaned = _match_team_abbrs(original, current_location)
 
-    # lookup with .get method because it replaces nonmatches with a default value (None)
-    out = [map_dict.get(key.upper()) for key in abbr]
-
-    # print list of non matches in a warning if verbose = True
-    config = get_config()
-    if config.verbose:
-        # I couldn't figure out a nice non polars way to compute the list of nonmatches
-        df = pl.DataFrame({"old": abbr, "new": out})
-        nomatch = df.filter(pl.col("new").is_null()).get_column("old").to_list()
-        if len(nomatch) > 0:
+    if get_config().verbose:
+        non_matches = original.filter(cleaned.is_null() & original.is_not_null())
+        if len(non_matches) > 0:
+            examples = non_matches.unique(maintain_order=True).head(10).to_list()
             warnings.warn(
-                f"Abbreviations not found in `team_abbr_mapping()`: {', '.join(nomatch[:10])}",
+                f"Abbreviations not found in `team_abbr_mapping()`: {', '.join(examples)}",
                 stacklevel=2,
             )
 
-    # out dropped nonmatches. We replace the None values here if the user wants to keep them
-    if keep_non_matches is True:
-        for index, item in enumerate(out):
-            if item is None:
-                out[index] = abbr[index]
+    if keep_non_matches:
+        cleaned = cleaned.zip_with(cleaned.is_not_null(), original)
 
-    return out
+    if isinstance(abbr, pl.Series):
+        return cleaned.alias(abbr.name)
+    if isinstance(abbr, list):
+        return cleaned.to_list()
+    result: str | None = cleaned.item()
+    return result

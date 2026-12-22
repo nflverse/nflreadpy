@@ -37,10 +37,10 @@ def get_current_season(roster: bool = False) -> int:
         # Roster logic: current year after March 15, otherwise previous year
         march_15 = date(current_year, 3, 15)
         return current_year if today >= march_15 else current_year - 1
-    else:
-        # Season logic: current year after Wednesday following Labor Day
-        season_start = _season_start(current_year)
-        return current_year if today >= season_start else current_year - 1
+
+    # Season logic: current year after Wednesday following Labor Day
+    season_start = _season_start(current_year)
+    return current_year if today >= season_start else current_year - 1
 
 
 def get_current_week(use_date: bool = False, **kwargs: bool) -> int:
@@ -63,8 +63,6 @@ def get_current_week(use_date: bool = False, **kwargs: bool) -> int:
     if not isinstance(use_date, bool):
         raise TypeError("argument `use_date` must be boolean")
 
-    from .load_schedules import load_schedules
-
     if use_date:
         today = date.today()
         season_year = get_current_season(**kwargs)
@@ -79,32 +77,22 @@ def get_current_week(use_date: bool = False, **kwargs: bool) -> int:
         week = min(days_since_start // 7 + 1, 22)  # Cap at week 22
 
         return int(week)
-    else:
-        sched = load_schedules(seasons=get_current_season(**kwargs))
-        count_na_weeks = sched.select("result").null_count().item()
-        if count_na_weeks == 0:
-            # no NA values in result, return max(week)
-            return int(sched.select("week").drop_nulls().max().item())
-        else:
-            # there are NA values in result. Filter table to NA results only,
-            # and return min(week)
-            return int(
-                sched.filter(pl.col("result").is_null())
-                .select("week")
-                .drop_nulls()
-                .min()
-                .item()
-            )
 
+    # Imported here, because load_schedules imports this module
+    from .load_schedules import load_schedules
 
-def most_recent_season(roster: bool = False) -> int:
-    """
-    Alias for get_current_season for compatibility with nflreadr.
+    sched = load_schedules(seasons=get_current_season(**kwargs))
+    count_na_weeks = sched.select("result").null_count().item()
+    if count_na_weeks == 0:
+        # no NA values in result, return max(week)
+        return int(sched.select("week").drop_nulls().max().item())
 
-    Args:
-        roster: If True, uses roster year logic.
-
-    Returns:
-        The most recent season/roster year.
-    """
-    return get_current_season(roster=roster)
+    # there are NA values in result. Filter table to NA results only,
+    # and return min(week)
+    return int(
+        sched.filter(pl.col("result").is_null())
+        .select("week")
+        .drop_nulls()
+        .min()
+        .item()
+    )

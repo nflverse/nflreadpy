@@ -5,19 +5,10 @@ from importlib import resources
 import polars as pl
 
 
-def data_path(dataset: str | None = None) -> str:
-    """Get Path to nflreadpy Data Files.
-
-    Returns:
-        Path to file. Empty string if `dataset = None` and error if the file doesn't exist.
-    """
-    if dataset is None:
-        return ""
-    data_file_path = resources.files("nflreadpy") / "data" / f"{dataset}.parquet"
-    if data_file_path.is_file():
-        return str(data_file_path)
-    else:
-        raise FileNotFoundError(f"The file {data_file_path} doesn't exist!")
+def _read_dataset(name: str) -> pl.DataFrame:
+    """Read a parquet file that comes with the package."""
+    path = resources.files("nflreadpy") / "data" / f"{name}.parquet"
+    return pl.read_parquet(str(path))
 
 
 def team_abbr_mapping() -> pl.DataFrame:
@@ -33,7 +24,7 @@ def team_abbr_mapping() -> pl.DataFrame:
         <https://nflreadr.nflverse.com/reference/team_abbr_mapping.html>
 
     """
-    return pl.read_parquet(data_path("team_abbr_mapping"))
+    return _read_dataset("team_abbr_mapping")
 
 
 def team_abbr_mapping_norelocate() -> pl.DataFrame:
@@ -50,7 +41,7 @@ def team_abbr_mapping_norelocate() -> pl.DataFrame:
         <https://nflreadr.nflverse.com/reference/team_abbr_mapping_norelocate.html>
 
     """
-    return pl.read_parquet(data_path("team_abbr_mapping_norelocate"))
+    return _read_dataset("team_abbr_mapping_norelocate")
 
 
 def player_name_mapping() -> pl.DataFrame:
@@ -66,4 +57,4 @@ def player_name_mapping() -> pl.DataFrame:
         <https://nflreadr.nflverse.com/reference/player_name_mapping.html>
 
     """
-    return pl.read_parquet(data_path("player_name_mapping"))
+    return _read_dataset("player_name_mapping")

@@ -24,11 +24,9 @@ def load_ff_playerids() -> pl.DataFrame:
     See Also:
         <https://nflreadr.nflverse.com/reference/load_ff_playerids.html>
     """
-    downloader = get_downloader()
-
-    df = downloader.download("dynastyprocess", "db_playerids", format=DataFormat.CSV)
-
-    return df
+    return get_downloader().download(
+        "dynastyprocess", "db_playerids", format=DataFormat.CSV
+    )
 
 
 def load_ff_rankings(type: Literal["draft", "week", "all"] = "draft") -> pl.DataFrame:

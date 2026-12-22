@@ -124,7 +124,13 @@ uv build
 2. **Validate**: Ensure minimum season years are correct
 3. **Test**: Add to integration tests
 4. **Export**: Add to `__init__.py` imports and `__all__`
-5. **Document**: Update README.md if it's a major function
+5. **Document**: Add the function to the list in README.md and to a page in `docs/api/`
+   (`::: nflreadpy.<function>`). A test checks both
+
+### Docstrings
+- Google style, because mkdocstrings builds the reference pages from the docstrings
+- Sections: `Args`, `Returns`, `Raises` (if any), `See Also` with the link to the nflreadr
+  reference, and `Data Dictionary` with its link for load functions that have one
 
 ## Performance Considerations
 

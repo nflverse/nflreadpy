@@ -1,50 +1,71 @@
 """Game ID utility for nflreadpy."""
 
-from __future__ import annotations
-
-import warnings
-from collections.abc import Iterable, Sequence
-from typing import Any
+from collections.abc import Sequence
+from typing import Any, overload
 
 import polars as pl
 
-from .datasets import team_abbr_mapping_norelocate
 from .utils_date import get_current_season
+from .utils_name_cleaning import _match_team_abbrs
 
 _MIN_SEASON = 1999
 _MAX_WEEK = 22
 
 
-def _is_vector(value: object) -> bool:
-    return isinstance(value, (pl.Series, Sequence)) and not isinstance(value, str)
+def _is_scalar(value: Any) -> bool:
+    return isinstance(value, str) or not hasattr(value, "__len__")
 
 
-def _as_list(value: Any) -> list[Any]:
-    return list(value) if _is_vector(value) else [value]
+def _unique(values: pl.Series) -> list[Any]:
+    # Oldest supported Polars: `Series.unique()` fails if all values are null
+    return list(dict.fromkeys(values.to_list()))
 
 
-def _in_range(value: Any, lower: int, upper: int) -> bool:
-    """Check for a whole number (or a string of one) between two bounds."""
-    try:
-        return float(value).is_integer() and lower <= int(value) <= upper
-    except (TypeError, ValueError):
-        return False
+def _check_number(name: str, value: Any, lower: int, upper: int) -> pl.Series:
+    """Convert to a Series of whole numbers between two bounds."""
+    values = pl.Series([value] if _is_scalar(value) else value)
+    numbers = values.cast(pl.Float64, strict=False)
+    valid = numbers.is_between(lower, upper) & (numbers == numbers.floor())
+    invalid = _unique(values.filter(~valid.fill_null(False)))
+    if invalid:
+        raise ValueError(f"`{name}` must be between {lower} and {upper}, got {invalid}")
+    return numbers.cast(pl.Int64)
 
 
-def _unique(values: Iterable[Any]) -> list[Any]:
-    return list(dict.fromkeys(values))
+def _check_team(name: str, value: Any) -> pl.Series:
+    """Convert to a Series of standardized team abbreviations."""
+    values = pl.Series([value] if _is_scalar(value) else value).cast(pl.Utf8)
+    teams = _match_team_abbrs(values, current_location=False)
+    invalid = _unique(values.filter(teams.is_null()))
+    if invalid:
+        raise ValueError(f"Invalid `{name}` abbreviation(s): {invalid}")
+    return teams
 
 
-def _is_team(value: object, lookup: dict[str, str]) -> bool:
-    return isinstance(value, str) and value.upper() in lookup
+# mypy reports overlapping overloads, because a single value also fits the later ones.
+# Type checkers use the first one that fits, so the result is still right.
+@overload
+def nflverse_game_id(  # type: ignore[overload-overlap]
+    season: int, week: int, away: str, home: str
+) -> str: ...
 
 
-def _team_abbr_lookup() -> dict[str, str]:
-    """Build a name -> standardized abbreviation lookup, first match wins."""
-    lookup: dict[str, str] = {}
-    for row in team_abbr_mapping_norelocate().iter_rows(named=True):
-        lookup.setdefault(row["name"], row["value"])
-    return lookup
+@overload
+def nflverse_game_id(  # type: ignore[overload-overlap]
+    season: int | Sequence[int],
+    week: int | Sequence[int],
+    away: str | Sequence[str],
+    home: str | Sequence[str],
+) -> list[str]: ...
+
+
+@overload
+def nflverse_game_id(
+    season: int | Sequence[int] | pl.Series,
+    week: int | Sequence[int] | pl.Series,
+    away: str | Sequence[str] | pl.Series,
+    home: str | Sequence[str] | pl.Series,
+) -> pl.Series: ...
 
 
 def nflverse_game_id(
@@ -60,83 +81,61 @@ def nflverse_game_id(
         season: 4 digit season(s) between 1999 and the current season.
         week: Week number(s) between 1 and 22.
         away: Away team abbreviation(s), full name(s), or nickname(s), as found
-            in `team_abbr_mapping_norelocate`.
+            in `team_abbr_mapping_norelocate()`.
         home: Home team abbreviation(s), full name(s), or nickname(s), as found
-            in `team_abbr_mapping_norelocate`.
+            in `team_abbr_mapping_norelocate()`.
 
     Returns:
-        A single game ID string if all arguments are scalars, a Polars Series
-        named `game_id` if any argument is a Polars Series, otherwise a list of
-        game ID strings. Arguments are recycled to the longest argument's
-        length, matching R's `nflverse_game_id()` behavior.
+        A single game ID string if all arguments are single values, a Polars Series\
+        named `game_id` if any argument is a Polars Series, otherwise a list of\
+        game ID strings. Single values are repeated to the length of the other\
+        arguments.
+
+    Raises:
+        ValueError: If a value is invalid, or if arguments with more than one\
+            value differ in length (nflreadr only warns about the latter).
 
     See Also:
         <https://nflreadr.nflverse.com/reference/nflverse_game_id.html>
     """
     args = (season, week, away, home)
+    columns = {
+        "season": _check_number(
+            "season", season, _MIN_SEASON, get_current_season(roster=True)
+        ),
+        "week": _check_number("week", week, 1, _MAX_WEEK),
+        "away": _check_team("away", away),
+        "home": _check_team("home", home),
+    }
 
-    seasons = _as_list(season)
-    weeks = _as_list(week)
-    aways = _as_list(away)
-    homes = _as_list(home)
+    lengths = {name: len(values) for name, values in columns.items()}
+    other_lengths = set(lengths.values()) - {1}
+    if len(other_lengths) > 1:
+        raise ValueError(f"Arguments must have the same length or length 1: {lengths}")
+    length = other_lengths.pop() if other_lengths else 1
 
-    max_season = get_current_season(roster=True)
-    invalid_seasons = _unique(
-        s for s in seasons if not _in_range(s, _MIN_SEASON, max_season)
+    game_ids = (
+        pl.DataFrame(
+            {
+                name: values.new_from_index(0, length) if len(values) == 1 else values
+                for name, values in columns.items()
+            }
+        )
+        .select(
+            pl.concat_str(
+                pl.col("season"),
+                pl.col("week").cast(pl.Utf8).str.zfill(2),
+                pl.col("away"),
+                pl.col("home"),
+                separator="_",
+            ).alias("game_id")
+        )
+        .to_series()
     )
-    if invalid_seasons:
-        raise ValueError(
-            f"`season` must be between {_MIN_SEASON} and {max_season}, "
-            f"got {invalid_seasons}"
-        )
-
-    invalid_weeks = _unique(w for w in weeks if not _in_range(w, 1, _MAX_WEEK))
-    if invalid_weeks:
-        raise ValueError(
-            f"`week` must be between 1 and {_MAX_WEEK}, got {invalid_weeks}"
-        )
-
-    lookup = _team_abbr_lookup()
-
-    invalid_home = _unique(h for h in homes if not _is_team(h, lookup))
-    if invalid_home:
-        raise ValueError(f"Invalid `home` abbreviation(s): {invalid_home}")
-
-    invalid_away = _unique(a for a in aways if not _is_team(a, lookup))
-    if invalid_away:
-        raise ValueError(f"Invalid `away` abbreviation(s): {invalid_away}")
-
-    lengths = {len(seasons), len(weeks), len(aways), len(homes)}
-    # An empty argument (e.g. a column of an empty data frame) gives no game IDs
-    max_length = max(lengths) if 0 not in lengths else 0
-    if max_length > 0 and not lengths <= {1, max_length}:
-        warnings.warn(
-            "Arguments should be of length one or of length "
-            f"{max_length}. Recycling may produce unexpected results.",
-            stacklevel=2,
-        )
-
-    def recycle(values: list[Any], length: int) -> list[Any]:
-        return [values[i % len(values)] for i in range(length)]
-
-    recycled_seasons = recycle([int(s) for s in seasons], max_length)
-    recycled_weeks = recycle([int(w) for w in weeks], max_length)
-    recycled_aways = recycle([lookup[a.upper()] for a in aways], max_length)
-    recycled_homes = recycle([lookup[h.upper()] for h in homes], max_length)
-
-    game_ids = [
-        f"{s}_{w:02d}_{a}_{h}"
-        for s, w, a, h in zip(
-            recycled_seasons,
-            recycled_weeks,
-            recycled_aways,
-            recycled_homes,
-            strict=True,
-        )
-    ]
 
     if any(isinstance(arg, pl.Series) for arg in args):
-        return pl.Series("game_id", game_ids, dtype=pl.String)
-    if any(_is_vector(arg) for arg in args):
         return game_ids
-    return game_ids[0]
+    if all(_is_scalar(arg) for arg in args):
+        result: str = game_ids.item()
+        return result
+    return game_ids.to_list()

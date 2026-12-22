@@ -109,9 +109,8 @@ class CacheManager:
                 if current_time - timestamp < config.cache_duration:
                     # Changes to the returned frame must not affect the cache
                     return copy_metadata(data, data.clone())
-                else:
-                    # Remove expired item
-                    del self._memory_cache[cache_key]
+                # Remove expired item
+                del self._memory_cache[cache_key]
 
         # Try filesystem cache
         elif config.cache_mode == CacheMode.FILESYSTEM:
@@ -124,9 +123,8 @@ class CacheManager:
                         data = pl.read_parquet(file_path)
                         attach_metadata(data, read_file_metadata(file_path))
                         return data
-                    else:
-                        # Remove expired cache file
-                        file_path.unlink(missing_ok=True)
+                    # Remove expired cache file
+                    file_path.unlink(missing_ok=True)
                 except (pl.exceptions.PolarsError, OSError) as e:
                     warnings.warn(
                         f"Failed to read cache file {file_path}: {e}", stacklevel=2

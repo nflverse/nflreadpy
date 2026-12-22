@@ -1,5 +1,7 @@
 """Unit tests for nflreadpy.cache."""
 
+import time
+
 import polars as pl
 import pytest
 
@@ -78,11 +80,12 @@ def test_unusable_cache_dir_warns(tmp_path):
 
 
 @pytest.mark.parametrize("cache_mode", ["memory", "filesystem"])
-def test_expired_entries_are_removed(cache_mode):
+def test_expired_entries_are_removed(monkeypatch, cache_mode):
     update_config(cache_mode=cache_mode)
     cache = get_cache_manager()
     cache.set(URL, pl.DataFrame({"a": [1]}))
-    update_config(cache_duration=0)
+    later = time.time() + get_config().cache_duration + 60
+    monkeypatch.setattr(time, "time", lambda: later)
 
     assert cache.get(URL) is None
     size = cache.size()

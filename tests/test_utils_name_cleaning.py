@@ -4,6 +4,7 @@ import warnings
 
 import polars as pl
 import pytest
+from polars.testing import assert_frame_equal
 
 import nflreadpy as nfl
 
@@ -107,3 +108,73 @@ def test_invalid_arguments_raise(args, match):
     """Invalid argument types raise TypeError."""
     with pytest.raises(TypeError, match=match):
         nfl.clean_team_abbrs(*args)
+
+
+GAMES = pl.DataFrame(
+    {
+        "game_id": ["2020_20_TB_GB", "2020_20_BUF_KC", "2020_21_KC_TB"],
+        "away_team": ["TB", "BUF", "KC"],
+        "away_score": [31, 24, 9],
+        "home_team": ["GB", "KC", "TB"],
+        "home_score": [26, 38, 31],
+        "location": ["Home", None, "Neutral"],
+        "result": [-5, 14, 22],
+        "spread_line": [3.0, 3.0, None],
+    }
+)
+
+
+def test_clean_homeaway():
+    """Games become a home and an away row, in the same order as in nflreadr."""
+    result = nfl.clean_homeaway(GAMES, invert=["result", "spread_line"])
+    expected = pl.DataFrame(
+        {
+            "game_id": [game_id for game_id in GAMES["game_id"] for _ in range(2)],
+            "opponent": ["TB", "GB", "BUF", "KC", "KC", "TB"],
+            "opponent_score": [31, 26, 24, 38, 9, 31],
+            "team": ["GB", "TB", "KC", "BUF", "TB", "KC"],
+            "team_score": [26, 31, 38, 24, 31, 9],
+            "location": ["home", "away", "home", "away", "neutral", "neutral"],
+            "result": [-5, 5, 14, -14, 22, -22],
+            "spread_line": [3.0, -3.0, 3.0, -3.0, None, None],
+        }
+    )
+    assert_frame_equal(result, expected)
+
+
+def test_clean_homeaway_suffixes():
+    """Suffixes work too, `location` is added, and column types may differ."""
+    games = pl.DataFrame(
+        {
+            "team_home": ["GB"],
+            "team_away": ["TB"],
+            "score_home": [26],
+            "score_away": [31.5],
+            "homecoming": [1],
+        }
+    )
+    expected = pl.DataFrame(
+        {
+            "team": ["GB", "TB"],
+            "team_opponent": ["TB", "GB"],
+            "score": [26.0, -31.5],
+            "score_opponent": [31.5, 26.0],
+            "homecoming": [1, 1],
+            "location": ["home", "away"],
+        }
+    )
+    assert_frame_equal(nfl.clean_homeaway(games, invert="score"), expected)
+
+
+def test_clean_homeaway_empty():
+    """Data without games gives the same columns without rows."""
+    result = nfl.clean_homeaway(GAMES.clear(), invert="result")
+    assert_frame_equal(result, nfl.clean_homeaway(GAMES, invert="result").clear())
+
+
+def test_clean_homeaway_invalid_input():
+    """Unmatched columns and other types of data raise an error."""
+    with pytest.raises(ValueError, match=r"don't match: \['team_score'\]"):
+        nfl.clean_homeaway(GAMES.drop("away_score"))
+    with pytest.raises(TypeError, match="must be a Polars DataFrame"):
+        nfl.clean_homeaway(GAMES.to_dict())

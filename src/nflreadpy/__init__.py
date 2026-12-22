@@ -11,9 +11,9 @@ __version__ = version("nflreadpy")
 
 from .cache import clear_cache
 from .datasets import (
+    player_name_mapping,
     team_abbr_mapping,
     team_abbr_mapping_norelocate,
-    player_name_mapping,
 )
 from .load_combine import load_combine
 from .load_contracts import load_contracts

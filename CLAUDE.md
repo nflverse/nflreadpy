@@ -14,6 +14,11 @@ nflreadpy is a Python port of the R package nflreadr, providing access to NFL da
 - **uv** for package management and build system (not pip/setuptools)
 - **Ruff** for both linting and formatting (not Black + separate linter)
 
+### Lightweight by Design
+- nflreadpy aims to be lightweight: keep the number of dependencies small
+- Don't add runtime or optional dependencies without a maintainer's explicit agreement. Use the standard library or an existing dependency instead
+- When reviewing PRs, check `pyproject.toml` for new dependencies and question each one
+
 ### Package Structure
 - Modular design with separate `load_*.py` files matching nflreadr's structure
 - Separated utility modules (`utils_date.py`, not monolithic `utils.py`)
@@ -53,7 +58,9 @@ for season in seasons:
 ### Testing
 - Update `tests/test_integration.py` when adding new functions
 - Add import tests for all new load functions
-- Update the `expected_exports` list in `test_all_exports()`
+- Export tests derive from `nfl.__all__`, so add new functions there
+- Mark tests that download data with `@pytest.mark.network` (others fail on network access)
+- `tests/conftest.py` gives each test the default config and an empty temporary cache
 
 ## Common Mistakes to Avoid
 

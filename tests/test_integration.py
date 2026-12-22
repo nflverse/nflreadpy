@@ -1,54 +1,33 @@
 """Integration tests for all nflreadpy functions."""
 
-import nflreadpy as nfl
+import importlib
+import pkgutil
+
 import polars as pl
 import pytest
+
+import nflreadpy as nfl
+from nflreadpy.downloader import get_downloader
 
 
 class TestImports:
     """Test that all functions can be imported successfully."""
 
-    def test_all_exports(self):
-        """Test that all expected exports are available."""
-        expected_exports = [
-            # Core loading functions
-            "load_pbp",
-            "load_player_stats",
-            "load_team_stats",
-            "load_rosters",
-            "load_schedules",
-            "load_teams",
-            "load_players",
-            "load_draft_picks",
-            "load_injuries",
-            "load_contracts",
-            "load_snap_counts",
-            "load_nextgen_stats",
-            "load_officials",
-            "load_participation",
-            "load_pfr_advstats",
-            "load_combine",
-            "load_depth_charts",
-            "load_trades",
-            "load_ftn_charting",
-            "load_rosters_weekly",
-            # ffverse functions
-            "load_ff_playerids",
-            "load_ff_rankings",
-            "load_ff_opportunity",
-            # Utility functions
-            "get_current_season",
-            "get_current_week",
-            "nflverse_game_id",
-            "clear_cache",
-            # datasets
-            "team_abbr_mapping",
-            "team_abbr_mapping_norelocate",
-        ]
+    @pytest.mark.parametrize("export", nfl.__all__)
+    def test_all_exports(self, export):
+        """Test that everything in `__all__` is available."""
+        assert callable(getattr(nfl, export))
 
-        for export in expected_exports:
-            assert hasattr(nfl, export), f"Missing export: {export}"
-            assert callable(getattr(nfl, export)), f"Export is not callable: {export}"
+    def test_all_load_functions_are_exported(self):
+        """Test that every load function of the package is in `__all__`."""
+        load_functions = {
+            name
+            for module in pkgutil.iter_modules(nfl.__path__)
+            for name in vars(importlib.import_module(f"nflreadpy.{module.name}"))
+            if name.startswith("load_")
+        }
+        assert load_functions
+        assert load_functions <= set(nfl.__all__)
 
 
 class TestUtilityFunctions:
@@ -60,11 +39,15 @@ class TestUtilityFunctions:
         assert isinstance(season, int)
         assert 2025 <= season <= 2100  # Reasonable bounds
 
-    def test_get_current_week(self):
-        """Test get_current_week function."""
+    def test_get_current_week_by_date(self):
+        """Test get_current_week based on the date."""
         week = nfl.get_current_week(use_date=True)
         assert isinstance(week, int)
         assert 1 <= week <= 22  # Reasonable bounds for NFL weeks
+
+    @pytest.mark.network
+    def test_get_current_week_by_schedule(self):
+        """Test get_current_week based on the schedule."""
         week = nfl.get_current_week(use_date=False, roster=True)
         assert isinstance(week, int)
         assert 1 <= week <= 22  # Reasonable bounds for NFL weeks
@@ -120,15 +103,32 @@ class TestNflverseGameId:
             nfl.nflverse_game_id(2022, 2, ["LAC", "LAC"], ["KC", "KC", "KC"])
 
 
+@pytest.mark.network
 class TestStaticDataLoaders:
     """Test loaders that don't require season parameters."""
+
+    @pytest.mark.parametrize("current", [None, True, False])
+    def test_load_teams_current(self, monkeypatch, current):
+        """Filter aliases by default without changing the downloaded data."""
+        teams = pl.DataFrame(
+            {"team_abbr": ["LA", "STL", "LAR", "LV", "OAK"], "color": range(5)}
+        )
+        monkeypatch.setattr(get_downloader(), "download", lambda *args: teams)
+
+        result = (
+            nfl.load_teams() if current is None else nfl.load_teams(current=current)
+        )
+        expected = teams if current is False else teams[[0, 3]]
+        assert result.equals(expected)
+        # A filtered call must not discard historical rows for subsequent callers.
+        assert nfl.load_teams(current=False).equals(teams)
 
     def test_load_teams(self):
         """Test load_teams function."""
         df = nfl.load_teams()
         assert isinstance(df, pl.DataFrame)
         assert len(df) > 0
-        # Should have 32+ teams (accounting for relocations)
+        # Includes current teams and any league/conference entries.
         assert len(df) >= 32
 
     def test_load_players(self):
@@ -173,6 +173,10 @@ class TestStaticDataLoaders:
         assert isinstance(df, pl.DataFrame)
         assert len(df) >= 0
 
+
+class TestDatasets:
+    """Test the datasets that come with the package."""
+
     def test_team_abbr_mappings(self):
         """Test team_abbr_mappings."""
         df1 = nfl.team_abbr_mapping()
@@ -196,6 +200,7 @@ class TestStaticDataLoaders:
         assert len(df) >= 136
 
 
+@pytest.mark.network
 class TestSeasonalDataLoaders:
     """Test loaders that require season parameters."""
 
@@ -264,6 +269,11 @@ class TestSeasonalDataLoaders:
         df = nfl.load_officials(2024)
         assert isinstance(df, pl.DataFrame)
         assert len(df) >= 0
+
+    def test_load_officials_2001_season(self):
+        """Test load_officials with 2001, the first season."""
+        df = nfl.load_officials(2001)
+        assert df["season"].unique().to_list() == [2001]
 
     def test_load_participation_2024_season(self):
         """Test load_participation with 2024 season."""
@@ -384,6 +394,7 @@ class TestErrorHandling:
             nfl.load_pfr_advstats(2023, summary_level="invalid")
 
 
+@pytest.mark.network
 class TestDataQuality:
     """Test basic data quality for a subset of functions."""
 

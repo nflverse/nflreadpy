@@ -1,6 +1,7 @@
 """Name cleaning functions for nflreadpy."""
 
 import re
+import unicodedata
 import warnings
 from collections.abc import Sequence
 from functools import lru_cache
@@ -9,7 +10,73 @@ from typing import overload
 import polars as pl
 
 from .config import get_config
-from .datasets import team_abbr_mapping, team_abbr_mapping_norelocate
+from .datasets import (
+    player_name_mapping,
+    team_abbr_mapping,
+    team_abbr_mapping_norelocate,
+)
+
+# Latin letters and punctuation that Unicode doesn't decompose into ASCII characters
+_ASCII_REPLACEMENTS = {
+    "Æ": "AE",
+    "æ": "ae",
+    "Œ": "OE",
+    "œ": "oe",
+    "Ø": "O",
+    "ø": "o",
+    "Ð": "D",
+    "ð": "d",
+    "Đ": "D",
+    "đ": "d",
+    "Þ": "TH",
+    "þ": "th",
+    "ẞ": "SS",
+    "ß": "ss",
+    "Ł": "L",
+    "ł": "l",
+    "Ħ": "H",
+    "ħ": "h",
+    "Ŧ": "T",
+    "ŧ": "t",
+    "ı": "i",
+    "‘": "'",
+    "’": "'",
+    "“": '"',
+    "”": '"',
+    "‐": "-",
+    "‑": "-",
+    "–": "-",
+    "—": "-",
+}
+
+
+def _as_string_series(values: str | list[str] | pl.Series, argument: str) -> pl.Series:
+    """Convert a string, a list of strings, or a Series to a Series of strings."""
+    if isinstance(values, pl.Series):
+        if values.dtype not in (pl.Utf8, pl.Categorical, pl.Enum, pl.Null):
+            raise TypeError(f"argument `{argument}` must be a Series of strings")
+        return values.cast(pl.Utf8)
+    if isinstance(values, str):
+        return pl.Series([values], dtype=pl.Utf8)
+    if isinstance(values, list):
+        if not all(elem is None or isinstance(elem, str) for elem in values):
+            raise TypeError(f"all values of `{argument}` must be of type string")
+        return pl.Series(values, dtype=pl.Utf8)
+    raise TypeError(
+        f"argument `{argument}` must be a string, a list of strings, or a Polars Series"
+    )
+
+
+def _like_input(
+    cleaned: pl.Series, values: str | list[str] | pl.Series
+) -> str | list[str | None] | pl.Series | None:
+    """Return cleaned strings in the same form as the input."""
+    if isinstance(values, pl.Series):
+        return cleaned.alias(values.name)
+    if isinstance(values, list):
+        return cleaned.to_list()
+    result: str | None = cleaned.item()
+    return result
 
 
 @lru_cache(maxsize=2)
@@ -79,21 +146,7 @@ def clean_team_abbrs(
     if not isinstance(keep_non_matches, bool):
         raise TypeError("argument `keep_non_matches` must be boolean")
 
-    if isinstance(abbr, pl.Series):
-        if abbr.dtype not in (pl.Utf8, pl.Categorical, pl.Enum, pl.Null):
-            raise TypeError("argument `abbr` must be a Series of strings")
-        original = abbr.cast(pl.Utf8)
-    elif isinstance(abbr, str):
-        original = pl.Series([abbr], dtype=pl.Utf8)
-    elif isinstance(abbr, list):
-        if not all(elem is None or isinstance(elem, str) for elem in abbr):
-            raise TypeError("all values of `abbr` must be of type string")
-        original = pl.Series(abbr, dtype=pl.Utf8)
-    else:
-        raise TypeError(
-            "argument `abbr` must be a string, a list of strings, or a Polars Series"
-        )
-
+    original = _as_string_series(abbr, "abbr")
     cleaned = _match_team_abbrs(original, current_location)
 
     if get_config().verbose:
@@ -113,12 +166,122 @@ def clean_team_abbrs(
     if keep_non_matches:
         cleaned = cleaned.zip_with(cleaned.is_not_null(), original)
 
-    if isinstance(abbr, pl.Series):
-        return cleaned.alias(abbr.name)
-    if isinstance(abbr, list):
-        return cleaned.to_list()
-    result: str | None = cleaned.item()
-    return result
+    return _like_input(cleaned, abbr)
+
+
+@lru_cache(maxsize=1)
+def _player_name_lookup() -> dict[str, str]:
+    """Read the player name mapping once."""
+    return dict(player_name_mapping().iter_rows())
+
+
+def _char_to_ascii(char: str) -> str:
+    """Convert a character to ASCII, or keep it if there is no replacement."""
+    if char in _ASCII_REPLACEMENTS:
+        return _ASCII_REPLACEMENTS[char]
+    # Split e.g. "é" into "e" and the accent
+    decomposed = unicodedata.normalize("NFKD", char)
+    base = "".join(c for c in decomposed if not unicodedata.combining(c))
+    return base if base.isascii() else char
+
+
+def _to_ascii(name: str | None) -> str | None:
+    """Convert Latin letters and punctuation in a name to ASCII."""
+    if name is None or name.isascii():
+        return name
+    return "".join(_char_to_ascii(char) for char in unicodedata.normalize("NFC", name))
+
+
+@overload
+def clean_player_names(
+    player_name: str,
+    lowercase: bool = False,
+    convert_lastfirst: bool = True,
+    use_name_database: bool = True,
+    convert_to_ascii: bool = True,
+) -> str: ...
+
+
+@overload
+def clean_player_names(
+    player_name: list[str],
+    lowercase: bool = False,
+    convert_lastfirst: bool = True,
+    use_name_database: bool = True,
+    convert_to_ascii: bool = True,
+) -> list[str | None]: ...
+
+
+@overload
+def clean_player_names(
+    player_name: pl.Series,
+    lowercase: bool = False,
+    convert_lastfirst: bool = True,
+    use_name_database: bool = True,
+    convert_to_ascii: bool = True,
+) -> pl.Series: ...
+
+
+def clean_player_names(
+    player_name: str | list[str] | pl.Series,
+    lowercase: bool = False,
+    convert_lastfirst: bool = True,
+    use_name_database: bool = True,
+    convert_to_ascii: bool = True,
+) -> str | list[str | None] | pl.Series | None:
+    """
+    Clean player names to make joins by name easier.
+
+    Removes periods, apostrophes, commas, extra whitespace, and the suffixes
+    Jr., Sr., II, III, IV, and V.
+
+    Args:
+        player_name: Player names as a string, a list of strings, or a Polars Series
+            (e.g. a data frame column).
+        lowercase: If `True`, convert the names to lowercase.
+        convert_lastfirst: If `True` (the default), convert names from "Last, First"
+            to "First Last".
+        use_name_database: If `True` (the default), replace common alternate names
+            using `player_name_mapping()`, e.g. "Mitch Trubisky" with
+            "Mitchell Trubisky".
+        convert_to_ascii: If `True` (the default), convert Latin letters to ASCII,
+            e.g. "é" to "e".
+
+    Returns:
+        The cleaned player names in the same form as `player_name`: a string, a list,\
+        or a Polars Series with the same name. Missing values stay missing.
+
+    Note:
+        As in nflreadr, "Jr" and "Sr" are only removed if they end with a period.
+
+    See Also:
+        <https://nflreadr.nflverse.com/reference/clean_player_names.html>
+    """
+    for argument, value in (
+        ("lowercase", lowercase),
+        ("convert_lastfirst", convert_lastfirst),
+        ("use_name_database", use_name_database),
+        ("convert_to_ascii", convert_to_ascii),
+    ):
+        if not isinstance(value, bool):
+            raise TypeError(f"argument `{argument}` must be boolean")
+
+    cleaned = (
+        _as_string_series(player_name, "player_name")
+        .str.replace_all(r"\s+", " ")
+        .str.strip_chars()
+    )
+    if convert_lastfirst:
+        cleaned = cleaned.str.replace(r"^(.+), (.+)$", "${2} ${1}")
+    cleaned = cleaned.str.replace_all(r"(?i) (?:Jr\.|Sr\.|III|II|IV|V)$|['.,]", "")
+    if convert_to_ascii:
+        cleaned = pl.Series([_to_ascii(name) for name in cleaned], dtype=pl.Utf8)
+    if use_name_database:
+        cleaned = cleaned.replace(_player_name_lookup())
+    if lowercase:
+        cleaned = cleaned.str.to_lowercase()
+
+    return _like_input(cleaned, player_name)
 
 
 def _team_perspective(

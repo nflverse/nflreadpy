@@ -4,7 +4,7 @@ import warnings
 
 import polars as pl
 import pytest
-from polars.testing import assert_frame_equal
+from polars.testing import assert_frame_equal, assert_series_equal
 
 import nflreadpy as nfl
 
@@ -108,6 +108,73 @@ def test_invalid_arguments_raise(args, match):
     """Invalid argument types raise TypeError."""
     with pytest.raises(TypeError, match=match):
         nfl.clean_team_abbrs(*args)
+
+
+@pytest.mark.parametrize(
+    ("name", "expected"),
+    [
+        ("A.J. Green", "AJ Green"),
+        ("Odell Beckham Jr.  ", "Odell Beckham"),
+        ("Le'Veon Bell Sr.", "LeVeon Bell"),
+        ("Robert Griffin III", "Robert Griffin"),
+        ("Will Fuller V", "Will Fuller"),
+        ("Trubisky,      Mitch", "Mitchell Trubisky"),
+        ("Atwell, Chatarius", "Tutu Atwell"),
+        ("LENO JR., CHARLES", "CHARLES LENO"),
+        ("Audric Estimé", "Audric Estime"),
+        ("Cameron Ward", "Cam Ward"),
+        # Like in nflreadr, only one suffix is removed, and "Jr" needs a period
+        ("Henry Ruggs III Jr.", "Henry Ruggs III"),
+        ("Odell Beckham Jr", "Odell Beckham Jr"),
+        ("", ""),
+    ],
+)
+def test_clean_player_names(name, expected):
+    """Names are cleaned like in nflreadr."""
+    assert nfl.clean_player_names(name) == expected
+
+
+def test_clean_player_names_options():
+    """Each cleaning step can be switched on or off."""
+    clean = nfl.clean_player_names
+    assert clean("Elliott, Zeke", lowercase=True) == "ezekiel elliott"
+    assert clean("Elliott, Zeke", use_name_database=False) == "Zeke Elliott"
+    assert clean("Willie Gay, Jr.", convert_lastfirst=False) == "Willie Gay"
+    assert clean("José Ramírez", convert_to_ascii=False) == "José Ramírez"
+
+
+def test_clean_player_names_ascii():
+    """Latin letters become ASCII, also if decomposed. Other scripts are kept."""
+    names = ["Bjørn Æther", "Łukasz Groß", "Jose\u0301", "Müller–Meyer", "Андрей"]
+    expected = ["Bjorn AEther", "Lukasz Gross", "Jose", "Muller-Meyer", "Андрей"]
+    assert nfl.clean_player_names(names) == expected
+
+
+def test_clean_player_names_input_types():
+    """Lists and Series keep their form, and missing values stay missing."""
+    names = ["A.J. Green", None]
+    assert nfl.clean_player_names(names) == ["AJ Green", None]
+    assert nfl.clean_player_names([]) == []
+
+    for dtype in (pl.Utf8, pl.Categorical):
+        result = nfl.clean_player_names(pl.Series("player", names, dtype=dtype))
+        assert_series_equal(result, pl.Series("player", ["AJ Green", None]))
+
+
+@pytest.mark.parametrize(
+    ("args", "kwargs", "match"),
+    [
+        ((1,), {}, "`player_name` must be"),
+        ((["A", 1],), {}, "values of `player_name`"),
+        ((pl.Series([1]),), {}, "Series of strings"),
+        (("A",), {"lowercase": "yes"}, "`lowercase`"),
+        (("A",), {"convert_to_ascii": None}, "`convert_to_ascii`"),
+    ],
+)
+def test_clean_player_names_invalid_arguments(args, kwargs, match):
+    """Invalid argument types raise TypeError."""
+    with pytest.raises(TypeError, match=match):
+        nfl.clean_player_names(*args, **kwargs)
 
 
 GAMES = pl.DataFrame(

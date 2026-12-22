@@ -9,6 +9,8 @@
 * Added `load_espn_qbr()` to load ESPN's Total QBR by season or week. (#91)
 * Added `clean_team_abbrs()` to standardize team abbreviations, team names and nicknames. (#36)
 * `team_abbr_mapping()` and `team_abbr_mapping_norelocate()` now include `"AZ"` for Arizona.
+* Added `clean_player_names()` to clean player names for joins. (#36)
+* `player_name_mapping()` now includes 14 more names, matching nflreadr.
 * Added `nflverse_game_id()` to build nflverse game IDs from season, week and teams. (#40)
 * Added `clean_homeaway()` to convert data with one row per game to one row per team. (#35)
 * Added `get_metadata()` to get the data type and last update time that nflverse parquet files store. Requires Polars 1.30 or newer. (#14)

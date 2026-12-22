@@ -96,6 +96,7 @@ pbp_pandas = pbp.to_pandas()
 - `get_current_week()` - Get current NFL week
 - `get_metadata()` - Get nflverse metadata (data type, last update) of loaded data
 - `clean_team_abbrs()` - Standardize NFL team abbreviations
+- `clean_player_names()` - Clean player names to make joins by name easier
 - `clean_homeaway()` - Convert home/away data to one row per team
 - `nflverse_game_id()` - Build nflverse game IDs
 

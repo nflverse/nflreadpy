@@ -2,9 +2,8 @@
 
 import polars as pl
 
-from .downloader import get_downloader
-from .metadata import copy_metadata
 from .utils_date import get_current_season
+from .utils_seasons import download_seasons, resolve_seasons
 
 
 def load_injuries(seasons: int | list[int] | bool | None = None) -> pl.DataFrame:
@@ -28,31 +27,11 @@ def load_injuries(seasons: int | list[int] | bool | None = None) -> pl.DataFrame
     Data Dictionary:
         <https://nflreadr.nflverse.com/articles/dictionary_injuries.html>
     """
-    if seasons is None:
-        seasons = [get_current_season()]
-    elif seasons is True:
-        # Load all available seasons (2009 to current)
-        current_season = get_current_season()
-        seasons = list(range(2009, current_season + 1))
-    elif isinstance(seasons, int):
-        seasons = [seasons]
-
-    # Validate seasons
-    current_season = get_current_season(roster=True)
-    for season in seasons:
-        if not isinstance(season, int) or season < 2009 or season > current_season:
-            raise ValueError(f"Season must be between 2009 and {current_season}")
-
-    downloader = get_downloader()
-    dataframes = []
-
-    for season in seasons:
-        path = f"injuries/injuries_{season}"
-        df = downloader.download("nflverse-data", path, season=season)
-        dataframes.append(df)
-
-    if len(dataframes) == 1:
-        return dataframes[0]
-    else:
-        combined = pl.concat(dataframes, how="diagonal_relaxed")
-        return copy_metadata(dataframes[-1], combined)
+    seasons = resolve_seasons(
+        seasons,
+        get_current_season(),
+        min_season=2009,
+        # Like nflreadr, allow the new season before it starts
+        max_season=get_current_season(roster=True),
+    )
+    return download_seasons("nflverse-data", "injuries/injuries_{season}", seasons)

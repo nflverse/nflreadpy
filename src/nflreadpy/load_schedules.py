@@ -5,6 +5,7 @@ import polars as pl
 from .downloader import get_downloader
 from .metadata import copy_metadata
 from .utils_date import get_current_season
+from .utils_seasons import filter_seasons, resolve_seasons
 
 
 def load_schedules(seasons: int | list[int] | bool | None = True) -> pl.DataFrame:
@@ -25,20 +26,9 @@ def load_schedules(seasons: int | list[int] | bool | None = True) -> pl.DataFram
     Data Dictionary:
         <https://nflreadr.nflverse.com/articles/dictionary_schedules.html>
     """
-    downloader = get_downloader()
-
-    # Load the full games dataset
-    df = downloader.download("nflverse-data", "schedules/games")
-
-    # Filter by seasons if specified
+    df = get_downloader().download("nflverse-data", "schedules/games")
     if seasons is not True:
-        if seasons is None:
-            seasons = [get_current_season()]
-        elif isinstance(seasons, int):
-            seasons = [seasons]
-
-        # Filter the dataframe by season
-        df = copy_metadata(df, df.filter(pl.col("season").is_in(seasons)))
+        df = filter_seasons(df, resolve_seasons(seasons, get_current_season()))
 
     # Validate and clean roof values (matching nflreadr logic)
     if "roof" in df.columns:

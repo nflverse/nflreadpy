@@ -46,14 +46,13 @@ When adding new load functions, follow this pattern:
 - **Never**: RDS (R-specific format, not readable by Python)
 
 ### Season Validation
-Always validate season ranges with appropriate minimum years:
+Use the helpers in `utils_seasons.py` instead of handling `seasons` in each loader:
 ```python
-# Validate seasons
-current_season = get_current_season()
-for season in seasons:
-    if not isinstance(season, int) or season < MIN_YEAR or season > current_season:
-        raise ValueError(f"Season must be between {MIN_YEAR} and {current_season}")
+# One file per season
+seasons = resolve_seasons(seasons, get_current_season(), min_season=MIN_YEAR)
+return download_seasons("nflverse-data", "category/name_{season}", seasons)
 ```
+For one file with all seasons, use `filter_seasons(df, seasons)` after the download.
 
 ### Testing
 - Update `tests/test_integration.py` when adding new functions

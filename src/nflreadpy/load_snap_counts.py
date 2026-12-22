@@ -2,9 +2,8 @@
 
 import polars as pl
 
-from .downloader import get_downloader
-from .metadata import copy_metadata
 from .utils_date import get_current_season
+from .utils_seasons import download_seasons, resolve_seasons
 
 
 def load_snap_counts(seasons: int | list[int] | bool | None = None) -> pl.DataFrame:
@@ -28,31 +27,7 @@ def load_snap_counts(seasons: int | list[int] | bool | None = None) -> pl.DataFr
     Data Dictionary:
         <https://nflreadr.nflverse.com/articles/dictionary_snap_counts.html>
     """
-    if seasons is None:
-        seasons = [get_current_season()]
-    elif seasons is True:
-        # Load all available seasons (2012 to current)
-        current_season = get_current_season()
-        seasons = list(range(2012, current_season + 1))
-    elif isinstance(seasons, int):
-        seasons = [seasons]
-
-    # Validate seasons
-    current_season = get_current_season()
-    for season in seasons:
-        if not isinstance(season, int) or season < 2012 or season > current_season:
-            raise ValueError(f"Season must be between 2012 and {current_season}")
-
-    downloader = get_downloader()
-    dataframes = []
-
-    for season in seasons:
-        path = f"snap_counts/snap_counts_{season}"
-        df = downloader.download("nflverse-data", path, season=season)
-        dataframes.append(df)
-
-    if len(dataframes) == 1:
-        return dataframes[0]
-    else:
-        combined = pl.concat(dataframes, how="diagonal_relaxed")
-        return copy_metadata(dataframes[-1], combined)
+    seasons = resolve_seasons(seasons, get_current_season(), min_season=2012)
+    return download_seasons(
+        "nflverse-data", "snap_counts/snap_counts_{season}", seasons
+    )

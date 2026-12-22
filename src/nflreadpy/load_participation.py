@@ -2,10 +2,10 @@
 
 import polars as pl
 
-from .downloader import get_downloader
 from .load_pbp import load_pbp
-from .metadata import attach_metadata, attached_metadata, copy_metadata
+from .metadata import attach_metadata, attached_metadata
 from .utils_date import get_current_season, get_current_week
+from .utils_seasons import download_seasons, resolve_seasons
 
 
 def load_participation(
@@ -43,32 +43,10 @@ def load_participation(
     else:
         max_season = get_current_season() - 1
 
-    if seasons is None:
-        seasons = [max_season]
-    elif seasons is True:
-        # Load all available seasons (2016 to max_season)
-        seasons = list(range(2016, max_season + 1))
-    elif isinstance(seasons, int):
-        seasons = [seasons]
-
-    # Validate seasons
-    for season in seasons:
-        if not isinstance(season, int) or season < 2016 or season > max_season:
-            raise ValueError(f"Season must be between 2016 and {max_season}")
-
-    downloader = get_downloader()
-    dataframes = []
-
-    for season in seasons:
-        path = f"pbp_participation/pbp_participation_{season}"
-        df = downloader.download("nflverse-data", path, season=season)
-        dataframes.append(df)
-
-    if len(dataframes) == 1:
-        participation = dataframes[0]
-    else:
-        combined = pl.concat(dataframes, how="diagonal_relaxed")
-        participation = copy_metadata(dataframes[-1], combined)
+    seasons = resolve_seasons(seasons, max_season, min_season=2016)
+    participation = download_seasons(
+        "nflverse-data", "pbp_participation/pbp_participation_{season}", seasons
+    )
 
     if not include_pbp:
         return participation

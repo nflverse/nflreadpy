@@ -114,11 +114,11 @@ from nflreadpy.config import update_config
 
 update_config(
     cache_mode="memory",
-    cache_dir='~/my_cache_dir',
+    cache_dir="~/my_cache_dir",
     cache_duration=86400,
     verbose=False,
     timeout=30,
-    user_agent='nflreadpy/v0.1.1'
+    user_agent="nflreadpy/v0.1.1",
 )
 ```
 

@@ -10,6 +10,39 @@ on:
 name: Run CI tests
 
 jobs:
+  lint:
+    runs-on: ubuntu-latest
+
+    name: Lint and type check
+
+    env:
+      # Same version as `python_version` in the mypy config. Newer Pythons install
+      # numpy stubs that mypy can't parse with that target.
+      UV_PYTHON: "3.10"
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v6
+        with:
+          enable-cache: true
+          version: "0.13.17"
+
+      - name: Install the project
+        run: uv sync --locked --all-extras --dev
+
+      - name: Lint
+        run: uv run ruff check
+
+      - name: Check formatting
+        if: ${{ !cancelled() }}
+        run: uv run ruff format --check
+
+      - name: Type check
+        if: ${{ !cancelled() }}
+        run: uv run mypy src
+
   ci-check:
     runs-on: ${{ matrix.os }}
 
@@ -19,7 +52,7 @@ jobs:
       fail-fast: false
       matrix:
         os: [macos-latest, ubuntu-latest, windows-latest]
-        python-version: ["3.10", "3.11", "3.12", "3.13"]
+        python-version: ["3.10", "3.11", "3.12", "3.13", "3.14"]
 
     env:
       UV_PYTHON: ${{ matrix.python-version }}
@@ -31,7 +64,7 @@ jobs:
         uses: astral-sh/setup-uv@v6
         with:
           enable-cache: true
-          version: "0.8.17"
+          version: "0.13.17"
 
       - name: Install the project
         run: uv sync --locked --all-extras --dev

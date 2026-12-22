@@ -12,7 +12,6 @@ Key Features:
 - Filesystem caching for persistence across sessions
 - Configurable cache duration and storage location
 - Automatic cache expiration and cleanup
-- Pattern-based cache clearing
 
 Examples:
     >>> import nflreadpy as nfl
@@ -22,9 +21,6 @@ Examples:
     >>>
     >>> # Subsequent calls use cached data
     >>> pbp_again = nfl.load_pbp([2023])  # Much faster!
-    >>>
-    >>> # Clear specific cached data
-    >>> nfl.clear_cache("pbp_2023")
     >>>
     >>> # Clear all cached data
     >>> nfl.clear_cache()
@@ -170,44 +166,28 @@ class CacheManager:
                 if config.verbose:
                     print(f"Failed to write cache file {file_path}: {e}")
 
-    def clear(self, pattern: str | None = None) -> None:
-        """Clear cache entries matching a pattern.
-
-        Args:
-            pattern: Optional string pattern to match against cache keys.
-                   If None, clears all cache entries.
+    def clear(self) -> None:
+        """Clear all cache entries.
 
         Examples:
             >>> cache_manager = get_cache_manager()
-            >>> cache_manager.clear()  # Clear all cache
-            >>> cache_manager.clear("pbp_2023")  # Clear entries containing "pbp_2023"
+            >>> cache_manager.clear()
 
         Note:
-            Clears both memory and filesystem cache entries that match the pattern.
+            Always clears the memory cache. Clears the filesystem cache only if
+            the cache mode is FILESYSTEM.
         """
         config = get_config()
 
         # Clear memory cache
-        if pattern is None:
-            self._memory_cache.clear()
-        else:
-            keys_to_remove = [k for k in self._memory_cache.keys() if pattern in k]
-            for key in keys_to_remove:
-                del self._memory_cache[key]
+        self._memory_cache.clear()
 
         # Clear filesystem cache
         if config.cache_mode == CacheMode.FILESYSTEM:
             cache_dir = config.cache_dir
             if cache_dir.exists():
-                if pattern is None:
-                    # Remove all cache files
-                    for cache_file in cache_dir.glob("*.parquet"):
-                        cache_file.unlink()
-                else:
-                    # Remove matching cache files
-                    for cache_file in cache_dir.glob("*.parquet"):
-                        if pattern in cache_file.stem:
-                            cache_file.unlink()
+                for cache_file in cache_dir.glob("*.parquet"):
+                    cache_file.unlink()
 
     def size(self) -> dict[str, int | float]:
         """Get cache size and entry count information.
@@ -255,27 +235,20 @@ def get_cache_manager() -> CacheManager:
     Examples:
         >>> cache_manager = get_cache_manager()
         >>> cache_stats = cache_manager.size()
-        >>> cache_manager.clear("pbp_2023")
+        >>> cache_manager.clear()
     """
     return _cache_manager
 
 
-def clear_cache(pattern: str | None = None) -> None:
-    """Clear cached data entries matching a pattern.
+def clear_cache() -> None:
+    """Clear all cached data.
 
     This is the main function for clearing nflreadpy's cache. It provides a simple
     interface to the underlying CacheManager functionality.
 
-    Args:
-        pattern: Optional string pattern to match against cached data.
-               If None, clears all cached data. Pattern matching is performed
-               on cache keys, which typically contain URLs and parameters.
-
     Examples:
         >>> import nflreadpy as nfl
-        >>> nfl.clear_cache()  # Clear all cached data
-        >>> nfl.clear_cache("pbp_2023")  # Clear 2023 play-by-play data
-        >>> nfl.clear_cache("roster")  # Clear all roster data
+        >>> nfl.clear_cache()
 
     Note:
         This affects both memory and filesystem cache depending on your
@@ -284,4 +257,4 @@ def clear_cache(pattern: str | None = None) -> None:
     See Also:
         [nflreadr clear_cache reference](https://nflreadr.nflverse.com/reference/clear_cache.html)
     """
-    _cache_manager.clear(pattern)
+    _cache_manager.clear()

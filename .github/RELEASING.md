@@ -4,7 +4,7 @@ Publishing a GitHub release runs `ci-publish.yaml`, which builds the package and
 uploads it to PyPI.
 
 1. On a branch `release-<version>`, open a PR that
-   - sets `version` in `pyproject.toml` and runs `uv lock` to update `uv.lock`
+   - sets `version` in `pyproject.toml` and runs `uv lock` (uv 0.14 or newer) to update `uv.lock`
    - replaces the `nflreadpy devel` heading in `CHANGELOG.md` with
      `nflreadpy v<version>` and the release date
 2. Run all tests on the final commit (`uv run pytest`) and merge the PR when CI is green.

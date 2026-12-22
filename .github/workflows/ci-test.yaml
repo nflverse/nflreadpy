@@ -27,7 +27,7 @@ jobs:
         uses: astral-sh/setup-uv@v6
         with:
           enable-cache: true
-          version: "0.13.17"
+          version: "0.14.0"
 
       - name: Install the project
         run: uv sync --locked --all-extras --dev
@@ -64,7 +64,7 @@ jobs:
         uses: astral-sh/setup-uv@v6
         with:
           enable-cache: true
-          version: "0.13.17"
+          version: "0.14.0"
 
       - name: Install the project
         run: uv sync --locked --all-extras --dev

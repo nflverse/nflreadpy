@@ -41,7 +41,5 @@ def load_nextgen_stats(
     seasons = resolve_seasons(seasons, get_current_season(), min_season=2016)
 
     # Load the full dataset for the stat type
-    df = get_downloader().download(
-        "nflverse-data", f"nextgen_stats/ngs_{stat_type}", stat_type=stat_type
-    )
+    df = get_downloader().download("nflverse-data", f"nextgen_stats/ngs_{stat_type}")
     return filter_seasons(df, seasons)

@@ -58,15 +58,11 @@ def load_pfr_advstats(
             "nflverse-data",
             f"pfr_advstats/advstats_week_{stat_type}_{{season}}",
             seasons,
-            stat_type=stat_type,
-            summary_level=summary_level,
         )
 
     # One file with all seasons
     df = get_downloader().download(
         "nflverse-data",
         f"pfr_advstats/advstats_season_{stat_type}",
-        stat_type=stat_type,
-        summary_level=summary_level,
     )
     return filter_seasons(df, seasons)

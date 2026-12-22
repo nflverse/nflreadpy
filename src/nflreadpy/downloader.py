@@ -1,6 +1,5 @@
 """Data downloading functionality for nflreadpy."""
 
-from typing import Any
 from urllib.parse import urljoin
 
 import polars as pl
@@ -47,64 +46,56 @@ class NflverseDownloader:
 
         return urljoin(base_url, path)
 
-    def _download_file(self, url: str, **kwargs: Any) -> pl.DataFrame:
-        """Download and parse a data file."""
+    def _fetch(self, url: str) -> bytes:
+        """Download a file, with a progress bar if verbose."""
         config = get_config()
-
-        # Check cache first
-        cached_data = self.cache.get(url, **kwargs)
-        if cached_data is not None:
-            return cached_data
-
-        # Configure session
-        self.session.headers.update(self._get_headers())
+        if config.verbose:
+            print(f"Downloading {url}")
 
         try:
-            if config.verbose:
-                print(f"Downloading {url}")
-
-            response = self.session.get(url, timeout=config.timeout, stream=True)
+            response = self.session.get(
+                url, headers=self._get_headers(), timeout=config.timeout, stream=True
+            )
             response.raise_for_status()
 
-            # Get content length for progress bar
             total_size = int(response.headers.get("content-length", 0))
+            if not config.verbose or total_size == 0:
+                return response.content
 
-            # Download with progress bar if verbose
-            content = b""
-            if config.verbose and total_size > 0:
-                with tqdm(
-                    total=total_size, unit="B", unit_scale=True, desc="Downloading"
-                ) as pbar:
-                    for chunk in response.iter_content(chunk_size=8192):
-                        if chunk:
-                            content += chunk
-                            pbar.update(len(chunk))
-            else:
-                content = response.content
-
-            # Parse data based on URL extension
-            if url.endswith(".parquet"):
-                data = pl.read_parquet(content)
-                attach_metadata(data, read_file_metadata(content))
-            elif url.endswith(".csv"):
-                data = pl.read_csv(content, null_values=["NA", "NULL", ""])
-
-            # Cache the result
-            self.cache.set(url, data, **kwargs)
-
-            return data
-
+            chunks = []
+            with tqdm(
+                total=total_size, unit="B", unit_scale=True, desc="Downloading"
+            ) as pbar:
+                for chunk in response.iter_content(chunk_size=8192):
+                    chunks.append(chunk)
+                    pbar.update(len(chunk))
+            return b"".join(chunks)
         except requests.exceptions.RequestException as e:
             raise ConnectionError(f"Failed to download {url}: {e}") from e
-        except Exception as e:
+
+    def _parse(self, url: str, content: bytes) -> pl.DataFrame:
+        """Parse a file. `_build_url()` only returns parquet and csv URLs."""
+        try:
+            if url.endswith(".parquet"):
+                data = pl.read_parquet(content)
+                return attach_metadata(data, read_file_metadata(content))
+            return pl.read_csv(content, null_values=["NA", "NULL", ""])
+        except pl.exceptions.PolarsError as e:
             raise ValueError(f"Failed to parse data from {url}: {e}") from e
+
+    def _download_file(self, url: str) -> pl.DataFrame:
+        """Get a data file from the cache, or download and cache it."""
+        data = self.cache.get(url)
+        if data is None:
+            data = self._parse(url, self._fetch(url))
+            self.cache.set(url, data)
+        return data
 
     def download(
         self,
         repository: str,
         path: str,
         format: DataFormat = DataFormat.PARQUET,
-        **kwargs: Any,
     ) -> pl.DataFrame:
         """
         Download data from an nflverse repository.
@@ -113,13 +104,12 @@ class NflverseDownloader:
             repository: The repository name (e.g., 'nflverse-data')
             path: The path to the data file within the repository
             format: Data format (parquet or csv)
-            **kwargs: Additional parameters for caching
 
         Returns:
             Polars DataFrame with the requested data
         """
         url = self._build_url(repository, path, format)
-        return self._download_file(url, **kwargs)
+        return self._download_file(url)
 
 
 # Global downloader instance

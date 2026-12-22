@@ -1,12 +1,11 @@
 """Load nflreadpy datasets."""
 
-import os.path
 from importlib import resources
 
 import polars as pl
 
 
-def data_path(dataset=None) -> str:
+def data_path(dataset: str | None = None) -> str:
     """Get Path to nflreadpy Data Files.
 
     Returns:
@@ -14,10 +13,9 @@ def data_path(dataset=None) -> str:
     """
     if dataset is None:
         return ""
-    with resources.path("nflreadpy.data", dataset + ".parquet") as f:
-        data_file_path = f
-    if os.path.isfile(data_file_path):
-        return data_file_path
+    data_file_path = resources.files("nflreadpy") / "data" / f"{dataset}.parquet"
+    if data_file_path.is_file():
+        return str(data_file_path)
     else:
         raise FileNotFoundError(f"The file {data_file_path} doesn't exist!")
 

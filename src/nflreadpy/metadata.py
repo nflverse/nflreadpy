@@ -14,6 +14,12 @@ METADATA_PREFIX = "nflverse_"
 _ATTRIBUTE = "_nflverse_metadata"
 
 
+def _polars_reads_metadata() -> bool:
+    """Whether the installed Polars version (1.30 or newer) can read metadata."""
+    major, minor = pl.__version__.split(".")[:2]
+    return (int(major), int(minor)) >= (1, 30)
+
+
 def read_file_metadata(source: bytes | Path) -> dict[str, str]:
     """Read the nflverse_* key-value metadata of a parquet file.
 
@@ -24,7 +30,7 @@ def read_file_metadata(source: bytes | Path) -> dict[str, str]:
         The nflverse_* entries, or an empty dict if there are none or Polars
         is older than 1.30.
     """
-    if not hasattr(pl, "read_parquet_metadata"):
+    if not _polars_reads_metadata():
         return {}
 
     try:
@@ -86,7 +92,7 @@ def get_metadata(df: pl.DataFrame) -> dict[str, str]:
         nflreadr. Frames you create with `filter()`, `pl.concat()` etc. have
         no metadata.
     """
-    if not hasattr(pl, "read_parquet_metadata"):
+    if not _polars_reads_metadata():
         warnings.warn(
             "Reading nflverse metadata requires Polars 1.30 or newer "
             f"(installed: {pl.__version__}).",

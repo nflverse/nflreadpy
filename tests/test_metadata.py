@@ -89,8 +89,9 @@ class TestReadFileMetadata:
         assert nfl_metadata.read_file_metadata(b"not a parquet file") == {}
 
     @pytest.mark.parametrize("cache_mode", list(CacheMode))
-    def test_polars_without_metadata_reader(self, monkeypatch, cache_mode):
+    def test_old_polars_version(self, monkeypatch, cache_mode):
         """Test that older Polars versions load silently, and get_metadata() warns."""
+        monkeypatch.setattr(pl, "__version__", "1.29.0")
         monkeypatch.delattr(pl, "read_parquet_metadata", raising=False)
         FakeSession(monkeypatch, make_parquet())
         update_config(cache_mode=cache_mode)
@@ -101,6 +102,17 @@ class TestReadFileMetadata:
 
         with pytest.warns(UserWarning, match="requires Polars 1.30"):
             assert nfl.get_metadata(df) == {}
+
+    @pytest.mark.parametrize("version", ["1.30.0", "1.100.0", "2.0.0-beta.1"])
+    def test_no_version_warning_for_newer_polars(self, monkeypatch, version):
+        """Test that a failed read in newer Polars doesn't blame the version."""
+        monkeypatch.setattr(pl, "__version__", version)
+        monkeypatch.delattr(pl, "read_parquet_metadata", raising=False)
+        FakeSession(monkeypatch, make_parquet())
+
+        with warnings.catch_warnings():
+            warnings.simplefilter("error")
+            assert nfl.get_metadata(nfl.load_pbp(2025)) == {}
 
 
 class TestGetMetadata:

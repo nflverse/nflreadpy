@@ -1,4 +1,5 @@
-# nflreadpy devel
+# nflreadpy v0.1.6
+Release date: 2026-12-22
 
 * `update_config()` now validates and converts values (e.g. a `str` `cache_dir` becomes a `Path`), and `NflreadpyConfig` can be built by field name. (#75)
 * update `load_participation()` season assertions to use improved week-level logic.
@@ -7,6 +8,8 @@
 * `get_current_week(use_date=True)` now counts weeks from the same season start as `get_current_season()` (the Wednesday after Labor Day). It was one week ahead in years where the first Thursday of September comes before Labor Day, such as 2026. (#76)
 * `load_officials()` accepts seasons from 2001 (before: 2015). The officials data now comes from the NFL's official game reports: `game_id` is the nflverse game ID, `game_key` is gone, and the new `official_id` (e.g. `"OFF0001"`) identifies one spelling of a name.
 * nflreadpy no longer reads `NFLREADPY_*` settings from a `.env` file in the working directory. Use environment variables or `update_config()`, or load the file yourself before importing nflreadpy, e.g. with `dotenv.load_dotenv()`. (#75)
+* nflreadpy now ships its type hints (`py.typed`), so type checkers can use them.
+* Python 3.14 is now tested and officially supported.
 
 ---
 # nflreadpy v0.1.5

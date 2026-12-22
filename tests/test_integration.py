@@ -102,6 +102,38 @@ class TestNflverseGameId:
         with pytest.warns(UserWarning, match="Arguments should be of length one"):
             nfl.nflverse_game_id(2022, 2, ["LAC", "LAC"], ["KC", "KC", "KC"])
 
+    def test_series_input(self):
+        """Data frame columns return a Series that can be added as a column."""
+        df = pl.DataFrame({"week": [2, 13], "away": ["LAC", "SD"], "home": "KC"})
+        result = nfl.nflverse_game_id(2022, df["week"], df["away"], df["home"])
+        assert isinstance(result, pl.Series)
+        assert df.with_columns(result)["game_id"].to_list() == [
+            "2022_02_LAC_KC",
+            "2022_13_SD_KC",
+        ]
+
+    def test_empty_input(self):
+        """Empty arguments give no game IDs."""
+        assert nfl.nflverse_game_id(2022, 2, [], []) == []
+        empty = pl.Series([], dtype=pl.String)
+        result = nfl.nflverse_game_id(2022, 2, empty, empty)
+        assert result.dtype == pl.String
+        assert result.is_empty()
+
+    @pytest.mark.parametrize(
+        ("args", "match"),
+        [
+            ((2022.5, 2, "LAC", "KC"), "`season` must be"),
+            ((2022, 2.5, "LAC", "KC"), "`week` must be"),
+            ((2022, None, "LAC", "KC"), "`week` must be"),
+            ((2022, 2, None, "KC"), "Invalid `away`"),
+        ],
+    )
+    def test_fractional_and_missing_values_raise(self, args, match):
+        """Fractional numbers and missing values raise ValueError."""
+        with pytest.raises(ValueError, match=match):
+            nfl.nflverse_game_id(*args)
+
 
 @pytest.mark.network
 class TestStaticDataLoaders:

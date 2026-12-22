@@ -45,7 +45,8 @@ dev = [
     "pytest-cov>=4.0.0",
     "ruff>=0.1.0",
     "mypy>=1.5.0",
-    "pre-commit>=3.0.0",
+    # Python 3.10 would lock an old filelock with open security alerts
+    "pre-commit>=3.0.0; python_version >= '3.11'",
     "types-requests>=2.32.4.20250809",
     "types-tqdm>=4.67.0.20250809",
     "mkdocs>=1.6.1",

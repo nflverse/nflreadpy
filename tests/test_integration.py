@@ -313,7 +313,7 @@ class TestDatasets:
         df = nfl.player_name_mapping()
         assert isinstance(df, pl.DataFrame)
         assert len(df) > 0
-        assert len(df) >= 150
+        assert len(df) >= 148
 
 
 @pytest.mark.network

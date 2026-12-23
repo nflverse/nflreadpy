@@ -68,6 +68,7 @@ pbp_pandas = pbp.to_pandas()
 - `load_pbp()` - play-by-play data
 - `load_player_stats()` - player game or season statistics
 - `load_team_stats()` - team game or season statistics
+- `load_teams()` - NFL team information, including abbreviations, names, colors, and logos
 - `load_schedules()` - game schedules and results
 - `load_players()` - player information
 - `load_rosters()` - team rosters
@@ -75,6 +76,7 @@ pbp_pandas = pbp.to_pandas()
 - `load_snap_counts()` - snap counts
 - `load_nextgen_stats()` - advanced stats from nextgenstats.nfl.com
 - `load_ftn_charting()` - charted stats from ftnfantasy.com/data
+- `load_espn_qbr()` - ESPN's Total QBR by season or week
 - `load_participation()` - participation data (historical)
 - `load_draft_picks()` - nfl draft picks
 - `load_injuries()` - injury statuses and practice participation
@@ -83,6 +85,7 @@ pbp_pandas = pbp.to_pandas()
 - `load_combine()` - nfl combine results
 - `load_depth_charts()` - depth charts
 - `load_trades()` - trades
+- `load_pfr_advstats()` - advanced stats from Pro Football Reference
 - `load_ff_playerids()` - ffverse/dynastyprocess player ids
 - `load_ff_rankings()` - fantasypros rankings
 - `load_ff_opportunity()` - expected yards, touchdowns, and fantasy points
@@ -92,6 +95,17 @@ pbp_pandas = pbp.to_pandas()
 - `clear_cache()` - Clear cached data
 - `get_current_season()` - Get current NFL season
 - `get_current_week()` - Get current NFL week
+- `get_metadata()` - Get nflverse metadata (data type, last update) of loaded data
+- `clean_team_abbrs()` - Standardize NFL team abbreviations
+- `clean_player_names()` - Clean player names to make joins by name easier
+- `clean_homeaway()` - Convert home/away data to one row per team
+- `nflverse_game_id()` - Build nflverse game IDs
+
+### Datasets
+
+- `team_abbr_mapping()` - Alternate team abbreviations and names
+- `team_abbr_mapping_norelocate()` - The same, but keeps the old locations of relocated teams
+- `player_name_mapping()` - Alternate player names
 
 ## Configuration
 
@@ -121,6 +135,23 @@ update_config(
     user_agent="nflreadpy/v0.1.1",
 )
 ```
+
+## Data updates
+
+nflverse parquet files record when they were last updated. nflreadpy reads this
+on download, and `get_metadata()` returns it (requires Polars 1.30 or newer).
+
+```python
+import nflreadpy as nfl
+
+pbp = nfl.load_pbp(2025)
+
+nfl.get_metadata(pbp)
+# {'nflverse_timestamp': '2026-08-13 08:26:02 EDT', 'nflverse_type': 'play by play data'}
+```
+
+`get_metadata()` returns `{}` for csv files and parquet files without metadata. Loading
+several seasons gives the metadata of the last file, like nflreadr.
 
 ## Getting help
 
@@ -191,4 +222,4 @@ this project:
 - You can [open an issue](https://github.com/nflverse/nflreadpy/issues/new/choose) if
 you’d like to request a feature or report a bug/error.
 
-- If you’d like to contribute code, please check out [the contribution guidelines](CONTRIBUTING.md).
+- If you’d like to contribute code, please check out [the contribution guidelines](https://nflreadpy.nflverse.com/CONTRIBUTING/).

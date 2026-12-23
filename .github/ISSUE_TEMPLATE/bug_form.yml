@@ -28,10 +28,17 @@ body:
   validations:
     required: true
 
-- type: input
+- type: textarea
   attributes:
-    label: What version of the package do you have?
-    description: Use `nflreadpy.__version__` to print out the current version.
+    label: Which versions do you use?
+    description: |
+      Please run this code and paste the output:
+      ```python
+      import nflreadpy, polars
+      print(nflreadpy.__version__)
+      polars.show_versions()
+      ```
+    render: text
   validations:
       required: true
       

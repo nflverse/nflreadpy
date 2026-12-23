@@ -2,8 +2,8 @@
 
 import polars as pl
 
-from .downloader import get_downloader
 from .utils_date import get_current_season
+from .utils_seasons import download_seasons, resolve_seasons
 
 
 def load_rosters(seasons: int | list[int] | bool | None = None) -> pl.DataFrame:
@@ -24,30 +24,5 @@ def load_rosters(seasons: int | list[int] | bool | None = None) -> pl.DataFrame:
     Data Dictionary:
         <https://nflreadr.nflverse.com/articles/dictionary_rosters.html>
     """
-    if seasons is None:
-        seasons = [get_current_season(roster=True)]
-    elif seasons is True:
-        # Load all available seasons (1920 to current roster year)
-        current_roster_year = get_current_season(roster=True)
-        seasons = list(range(1920, current_roster_year + 1))
-    elif isinstance(seasons, int):
-        seasons = [seasons]
-
-    # Validate seasons
-    current_roster_year = get_current_season(roster=True)
-    for season in seasons:
-        if not isinstance(season, int) or season < 1920 or season > current_roster_year:
-            raise ValueError(f"Season must be between 1920 and {current_roster_year}")
-
-    downloader = get_downloader()
-    dataframes = []
-
-    for season in seasons:
-        path = f"rosters/roster_{season}"
-        df = downloader.download("nflverse-data", path, season=season)
-        dataframes.append(df)
-
-    if len(dataframes) == 1:
-        return dataframes[0]
-    else:
-        return pl.concat(dataframes, how="diagonal_relaxed")
+    seasons = resolve_seasons(seasons, get_current_season(roster=True), min_season=1920)
+    return download_seasons("nflverse-data", "rosters/roster_{season}", seasons)

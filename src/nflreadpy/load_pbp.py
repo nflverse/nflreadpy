@@ -2,8 +2,8 @@
 
 import polars as pl
 
-from .downloader import get_downloader
 from .utils_date import get_current_season
+from .utils_seasons import download_seasons, resolve_seasons
 
 
 def load_pbp(seasons: int | list[int] | bool | None = None) -> pl.DataFrame:
@@ -24,30 +24,5 @@ def load_pbp(seasons: int | list[int] | bool | None = None) -> pl.DataFrame:
     Data Dictionary:
         <https://nflreadr.nflverse.com/articles/dictionary_pbp.html>
     """
-    if seasons is None:
-        seasons = [get_current_season()]
-    elif seasons is True:
-        # Load all available seasons (1999 to current)
-        current_season = get_current_season()
-        seasons = list(range(1999, current_season + 1))
-    elif isinstance(seasons, int):
-        seasons = [seasons]
-
-    # Validate seasons
-    current_season = get_current_season()
-    for season in seasons:
-        if not isinstance(season, int) or season < 1999 or season > current_season:
-            raise ValueError(f"Season must be between 1999 and {current_season}")
-
-    downloader = get_downloader()
-    dataframes = []
-
-    for season in seasons:
-        path = f"pbp/play_by_play_{season}"
-        df = downloader.download("nflverse-data", path, season=season)
-        dataframes.append(df)
-
-    if len(dataframes) == 1:
-        return dataframes[0]
-    else:
-        return pl.concat(dataframes, how="diagonal_relaxed")
+    seasons = resolve_seasons(seasons, get_current_season(), min_season=1999)
+    return download_seasons("nflverse-data", "pbp/play_by_play_{season}", seasons)

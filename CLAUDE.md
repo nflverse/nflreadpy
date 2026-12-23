@@ -14,6 +14,11 @@ nflreadpy is a Python port of the R package nflreadr, providing access to NFL da
 - **uv** for package management and build system (not pip/setuptools)
 - **Ruff** for both linting and formatting (not Black + separate linter)
 
+### Lightweight by Design
+- nflreadpy aims to be lightweight: keep the number of dependencies small
+- Don't add runtime or optional dependencies without a maintainer's explicit agreement. Use the standard library or an existing dependency instead
+- When reviewing PRs, check `pyproject.toml` for new dependencies and question each one
+
 ### Package Structure
 - Modular design with separate `load_*.py` files matching nflreadr's structure
 - Separated utility modules (`utils_date.py`, not monolithic `utils.py`)
@@ -41,14 +46,13 @@ When adding new load functions, follow this pattern:
 - **Never**: RDS (R-specific format, not readable by Python)
 
 ### Season Validation
-Always validate season ranges with appropriate minimum years:
+Use the helpers in `utils_seasons.py` instead of handling `seasons` in each loader:
 ```python
-# Validate seasons
-current_season = get_current_season()
-for season in seasons:
-    if not isinstance(season, int) or season < MIN_YEAR or season > current_season:
-        raise ValueError(f"Season must be between {MIN_YEAR} and {current_season}")
+# One file per season
+seasons = resolve_seasons(seasons, get_current_season(), min_season=MIN_YEAR)
+return download_seasons("nflverse-data", "category/name_{season}", seasons)
 ```
+For one file with all seasons, use `filter_seasons(df, seasons)` after the download.
 
 ### Testing
 - Update `tests/test_integration.py` when adding new functions
@@ -120,7 +124,13 @@ uv build
 2. **Validate**: Ensure minimum season years are correct
 3. **Test**: Add to integration tests
 4. **Export**: Add to `__init__.py` imports and `__all__`
-5. **Document**: Update README.md if it's a major function
+5. **Document**: Add the function to the list in README.md and to a page in `docs/api/`
+   (`::: nflreadpy.<function>`). A test checks both
+
+### Docstrings
+- Google style, because mkdocstrings builds the reference pages from the docstrings
+- Sections: `Args`, `Returns`, `Raises` (if any), `See Also` with the link to the nflreadr
+  reference, and `Data Dictionary` with its link for load functions that have one
 
 ## Performance Considerations
 

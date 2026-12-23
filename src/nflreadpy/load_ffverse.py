@@ -7,6 +7,7 @@ import polars as pl
 from .config import DataFormat
 from .downloader import get_downloader
 from .utils_date import get_current_season
+from .utils_seasons import download_seasons, resolve_seasons
 
 
 def load_ff_playerids() -> pl.DataFrame:
@@ -16,18 +17,12 @@ def load_ff_playerids() -> pl.DataFrame:
     Returns:
         Polars DataFrame with comprehensive player ID mappings across platforms.
 
-    Note:
-        This function loads data from an R data file (.rds). While Python cannot
-        directly read RDS files, we attempt to use CSV format if available.
-
     See Also:
         <https://nflreadr.nflverse.com/reference/load_ff_playerids.html>
     """
-    downloader = get_downloader()
-
-    df = downloader.download("dynastyprocess", "db_playerids", format=DataFormat.CSV)
-
-    return df
+    return get_downloader().download(
+        "dynastyprocess", "db_playerids", format=DataFormat.CSV
+    )
 
 
 def load_ff_rankings(type: Literal["draft", "week", "all"] = "draft") -> pl.DataFrame:
@@ -69,7 +64,7 @@ def load_ff_rankings(type: Literal["draft", "week", "all"] = "draft") -> pl.Data
 
 
 def load_ff_opportunity(
-    seasons: int | list[int] | None = None,
+    seasons: int | list[int] | bool | None = None,
     stat_type: Literal["weekly", "pbp_pass", "pbp_rush"] = "weekly",
     model_version: Literal["latest", "v1.0.0"] = "latest",
 ) -> pl.DataFrame:
@@ -99,8 +94,6 @@ def load_ff_opportunity(
     See Also:
         <https://nflreadr.nflverse.com/reference/load_ff_opportunity.html>
     """
-    downloader = get_downloader()
-
     # Validate parameters
     valid_stat_types = ["weekly", "pbp_pass", "pbp_rush"]
     if stat_type not in valid_stat_types:
@@ -114,39 +107,9 @@ def load_ff_opportunity(
             f"Invalid model_version '{model_version}'. Must be one of: {valid_versions}"
         )
 
-    min_year = 2006
-    current_season = get_current_season()
-    # Handle seasons parameter
-    if seasons is None:
-        seasons = [current_season]
-    elif seasons is True:
-        # Load all available seasons (min_year to current)
-        current_season = get_current_season()
-        seasons = list(range(min_year, current_season + 1))
-    elif isinstance(seasons, int):
-        seasons = [seasons]
-
-    # Validate season range
-    for season in seasons:
-        if not isinstance(season, int) or season < min_year or season > current_season:
-            raise ValueError(f"Season must be between {min_year} and {current_season}")
-
-    # Load data for each season
-    dataframes = []
-    for season in seasons:
-        # Build the release tag and filename based on the R implementation
-        release_tag = f"{model_version}-data"
-        filename = f"ep_{stat_type}_{season}"
-
-        # Build the path for the ffopportunity repository
-        path = f"{release_tag}/{filename}"
-
-        df = downloader.download("ffopportunity", path)
-
-        dataframes.append(df)
-
-    # Combine all seasons
-    if len(dataframes) == 1:
-        return dataframes[0]
-    else:
-        return pl.concat(dataframes, how="diagonal_relaxed")
+    seasons = resolve_seasons(seasons, get_current_season(), min_season=2006)
+    return download_seasons(
+        "ffopportunity",
+        f"{model_version}-data/ep_{stat_type}_{{season}}",
+        seasons,
+    )

@@ -1,7 +1,9 @@
 """Unit tests for date-based season and week logic."""
 
+import importlib
 from datetime import date
 
+import polars as pl
 import pytest
 
 import nflreadpy.utils_date as utils_date
@@ -42,3 +44,16 @@ def test_current_season_and_week_by_date(monkeypatch, today, season, week):
     _pin_today(monkeypatch, today)
     assert utils_date.get_current_season() == season
     assert utils_date.get_current_week(use_date=True) == week
+
+
+@pytest.mark.parametrize(
+    ("results", "expected"),
+    [([3, 7, None, None], 2), ([3, 7, 1, 2], 3)],
+    ids=["next game", "season is over"],
+)
+def test_get_current_week_by_schedule(monkeypatch, results, expected):
+    schedule = pl.DataFrame({"week": [1, 1, 2, 3], "result": results})
+    # `nflreadpy.load_schedules` is the function, not the module
+    module = importlib.import_module("nflreadpy.load_schedules")
+    monkeypatch.setattr(module, "load_schedules", lambda seasons: schedule)
+    assert utils_date.get_current_week() == expected

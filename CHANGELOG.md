@@ -1,5 +1,40 @@
 # nflreadpy devel
 
+* `clean_player_names()` now also removes the suffixes "Jr" and "Sr" without a period, and curly apostrophes (e.g. in "Le’Veon Bell"), matching nflreadr. (nflverse/nflreadr#351)
+
+---
+
+# nflreadpy v0.2.0
+Release date: 2026-12-22
+
+* **Breaking change:** `load_teams()` gains the argument `current` and now returns only the current teams with standardized abbreviations by default, matching nflreadr. Use `load_teams(current=False)` to keep historical and alternate abbreviations. (#48)
+* **Breaking change:** `clear_cache()` no longer has the argument `pattern`, matching nflreadr. It never worked: with a pattern, nothing was removed. (#74)
+* **Breaking change:** `load_nextgen_stats()` now loads all seasons by default, matching nflreadr. Use `load_nextgen_stats(seasons=None)` to load only the current season.
+* `load_trades()` gains the argument `seasons`. It still loads all seasons by default.
+* nflreadpy now requires Polars 1.0.0 or newer. (#89)
+* `load_participation()` gains the argument `include_pbp` to join play-by-play data, matching nflreadr.
+* Added `load_espn_qbr()` to load ESPN's Total QBR by season or week. (#91)
+* Added `clean_team_abbrs()` to standardize team abbreviations, team names and nicknames. (#36)
+* `team_abbr_mapping()` and `team_abbr_mapping_norelocate()` now include `"AZ"` for Arizona.
+* Added `clean_player_names()` to clean player names for joins. (#36)
+* `player_name_mapping()` now includes 14 more names, matching nflreadr.
+* Added `nflverse_game_id()` to build nflverse game IDs from season, week and teams. (#40)
+* Added `clean_homeaway()` to convert data with one row per game to one row per team. (#35)
+* Added `get_metadata()` to get the data type and last update time that nflverse parquet files store. Requires Polars 1.30 or newer. (#14)
+* `load_rosters_weekly()` now switches to the new season on March 15 like `load_rosters()`, matching nflreadr. Before, it rejected the new season until the season started.
+* `load_player_stats()` and `load_team_stats()` now raise an error for seasons before 1999 or after the current season.
+* Load functions now raise a clear error for invalid or empty `seasons`.
+* Changing a loaded data frame in place no longer changes the data in the memory cache.
+* nflreadpy now warns if it can't read or write a file in the filesystem cache. A cache directory that can't be created no longer stops the download.
+* Downloads with `verbose=True` are faster for large files.
+* The filesystem cache uses new file names, so data is downloaded once more. Use `clear_cache()` to remove the old files.
+* `load_schedules()` now keeps the `roof` value `"retractable"`, matching nflreadr. Before, it was replaced with a missing value.
+
+---
+
+# nflreadpy v0.1.6
+Release date: 2026-12-22
+
 * `update_config()` now validates and converts values (e.g. a `str` `cache_dir` becomes a `Path`), and `NflreadpyConfig` can be built by field name. (#75)
 * update `load_participation()` season assertions to use improved week-level logic.
 * Added `team_abbr_mapping()`, `team_abbr_mapping_norelocate()`, and `player_name_mapping()`
@@ -7,6 +42,8 @@
 * `get_current_week(use_date=True)` now counts weeks from the same season start as `get_current_season()` (the Wednesday after Labor Day). It was one week ahead in years where the first Thursday of September comes before Labor Day, such as 2026. (#76)
 * `load_officials()` accepts seasons from 2001 (before: 2015). The officials data now comes from the NFL's official game reports: `game_id` is the nflverse game ID, `game_key` is gone, and the new `official_id` (e.g. `"OFF0001"`) identifies one spelling of a name.
 * nflreadpy no longer reads `NFLREADPY_*` settings from a `.env` file in the working directory. Use environment variables or `update_config()`, or load the file yourself before importing nflreadpy, e.g. with `dotenv.load_dotenv()`. (#75)
+* nflreadpy now ships its type hints (`py.typed`), so type checkers can use them.
+* Python 3.14 is now tested and officially supported.
 
 ---
 # nflreadpy v0.1.5

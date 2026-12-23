@@ -21,6 +21,7 @@ _ENV_VARS = [
     "NFLREADPY_CACHE_DURATION",
     "NFLREADPY_VERBOSE",
     "NFLREADPY_TIMEOUT",
+    "NFLREADPY_RETRY_MAX_TRIES",
     "NFLREADPY_USER_AGENT",
     "CACHE",
     "CACHE_MODE",
@@ -55,6 +56,8 @@ def test_update_config_rejects_invalid_values():
         update_config(cache_mode="bogus")
     with pytest.raises(ValidationError):
         update_config(timeout="soon")
+    with pytest.raises(ValidationError):
+        update_config(retry_max_tries=0)
 
 
 def test_update_config_rejects_unknown_option():
@@ -74,6 +77,7 @@ def test_config_can_be_built_by_every_field_name(tmp_path):
         cache_duration=5,
         verbose=True,
         timeout=7,
+        retry_max_tries=2,
         user_agent="ua",
     )
     assert config.cache_mode is CacheMode.FILESYSTEM
@@ -81,6 +85,7 @@ def test_config_can_be_built_by_every_field_name(tmp_path):
     assert config.cache_duration == 5
     assert config.verbose is True
     assert config.timeout == 7
+    assert config.retry_max_tries == 2
     assert config.user_agent == "ua"
 
 
@@ -90,6 +95,7 @@ def test_config_reads_documented_environment_variables(monkeypatch, tmp_path):
     monkeypatch.setenv("NFLREADPY_CACHE_DURATION", "60")
     monkeypatch.setenv("NFLREADPY_VERBOSE", "true")
     monkeypatch.setenv("NFLREADPY_TIMEOUT", "99")
+    monkeypatch.setenv("NFLREADPY_RETRY_MAX_TRIES", "5")
     monkeypatch.setenv("NFLREADPY_USER_AGENT", "custom-agent")
     config = NflreadpyConfig()
     assert config.cache_mode is CacheMode.OFF
@@ -97,6 +103,7 @@ def test_config_reads_documented_environment_variables(monkeypatch, tmp_path):
     assert config.cache_duration == 60
     assert config.verbose is True
     assert config.timeout == 99
+    assert config.retry_max_tries == 5
     assert config.user_agent == "custom-agent"
 
 

@@ -39,6 +39,8 @@ _ASCII_REPLACEMENTS = {
     "Ŧ": "T",
     "ŧ": "t",
     "ı": "i",
+    "ʻ": "'",
+    "ʼ": "'",
     "‘": "'",
     "’": "'",
     "“": '"',
@@ -233,7 +235,7 @@ def clean_player_names(
     Clean player names to make joins by name easier.
 
     Removes periods, apostrophes, commas, extra whitespace, and the suffixes
-    Jr., Sr., II, III, IV, and V.
+    Jr, Sr, II, III, IV, and V.
 
     Args:
         player_name: Player names as a string, a list of strings, or a Polars Series
@@ -251,9 +253,6 @@ def clean_player_names(
         The cleaned player names in the same form as `player_name`: a string, a list,\
         or a Polars Series with the same name. Missing values stay missing.
 
-    Note:
-        As in nflreadr, "Jr" and "Sr" are only removed if they end with a period.
-
     See Also:
         <https://nflreadr.nflverse.com/reference/clean_player_names.html>
     """
@@ -266,16 +265,14 @@ def clean_player_names(
         if not isinstance(value, bool):
             raise TypeError(f"argument `{argument}` must be boolean")
 
-    cleaned = (
-        _as_string_series(player_name, "player_name")
-        .str.replace_all(r"\s+", " ")
-        .str.strip_chars()
-    )
-    if convert_lastfirst:
-        cleaned = cleaned.str.replace(r"^(.+), (.+)$", "${2} ${1}")
-    cleaned = cleaned.str.replace_all(r"(?i) (?:Jr\.|Sr\.|III|II|IV|V)$|['.,]", "")
+    cleaned = _as_string_series(player_name, "player_name")
+    # This comes first because it turns curly apostrophes into straight ones
     if convert_to_ascii:
         cleaned = pl.Series([_to_ascii(name) for name in cleaned], dtype=pl.Utf8)
+    cleaned = cleaned.str.replace_all(r"\s+", " ").str.strip_chars()
+    if convert_lastfirst:
+        cleaned = cleaned.str.replace(r"^(.+), (.+)$", "${2} ${1}")
+    cleaned = cleaned.str.replace_all(r"(?i) (?:Jr\.?|Sr\.?|III|II|IV|V)$|['’.,]", "")
     if use_name_database:
         cleaned = cleaned.replace(_player_name_lookup())
     if lowercase:

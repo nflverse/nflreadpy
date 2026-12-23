@@ -1,6 +1,7 @@
 # nflreadpy devel
 
 * `clean_player_names()` now also removes the suffixes "Jr" and "Sr" without a period, and curly apostrophes (e.g. in "Le’Veon Bell"), matching nflreadr. (nflverse/nflreadr#351)
+* `clean_player_names()` now converts "Elerson G. Smith" to "Elerson Smith", matching nflreadr. The period kept the name from matching its entry in `player_name_mapping()`. (nflverse/nflreadr#353)
 
 ---
 

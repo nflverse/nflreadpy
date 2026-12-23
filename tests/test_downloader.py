@@ -1,6 +1,7 @@
 """Unit tests for nflreadpy.downloader with fake HTTP responses."""
 
 import io
+import time
 
 import polars as pl
 import pytest
@@ -18,20 +19,37 @@ def to_parquet(df):
     return buffer.getvalue()
 
 
+@pytest.fixture(autouse=True)
+def sleeps(monkeypatch):
+    """Record the delays before retries instead of waiting."""
+    delays = []
+    monkeypatch.setattr(time, "sleep", delays.append)
+    return delays
+
+
 @pytest.fixture
 def serve(monkeypatch):
-    """Return a function that sets the response, and records the requests."""
+    """Return a function that sets the response, and records the requests.
 
-    def set_response(content=b"", status=200, error=None):
+    `failures` are the arguments of responses that come before it.
+    """
+
+    def set_response(content=b"", status=200, error=None, failures=()):
         sent = []
+        final = {"content": content, "status": status, "error": error}
+        queue = list(failures)
 
         def send(self, request, **kwargs):
             sent.append((request, kwargs))
+            return respond(request, **(queue.pop(0) if queue else final))
+
+        def respond(request, content=b"", status=200, error=None, headers=None):
             if error is not None:
                 raise error
             response = requests.Response()
             response.status_code = status
             response.url = request.url
+            response.headers.update(headers or {})
             response.headers["content-length"] = str(len(content))
             response.raw = io.BytesIO(content)
             return response
@@ -84,6 +102,42 @@ def test_failed_download(serve, response):
     serve(**response)
     with pytest.raises(ConnectionError, match="Failed to download .*a/b.parquet"):
         get_downloader().download("nflverse-data", "a/b")
+
+
+def test_transient_failures_are_retried(serve, sleeps):
+    failures = [
+        {"status": 404},
+        {"error": requests.exceptions.ChunkedEncodingError("cut off")},
+        {"status": 503, "headers": {"Retry-After": "7"}},
+        {"status": 429, "headers": {"Retry-After": "3600"}},
+    ]
+    sent = serve(to_parquet(DATA), failures=failures)
+    update_config(retry_max_tries=5)
+
+    assert get_downloader().download("nflverse-data", "a/b").equals(DATA)
+    assert len(sent) == 5
+    assert 1 <= sleeps[0] <= 2
+    assert 1 <= sleeps[1] <= 4
+    assert sleeps[2:] == [7, 60]
+
+
+@pytest.mark.parametrize(
+    ("response", "max_tries", "tries"),
+    [
+        ({"status": 404}, 3, 3),
+        ({"status": 404}, 1, 1),
+        ({"status": 403}, 3, 1),
+        ({"error": requests.exceptions.TooManyRedirects("loop")}, 3, 1),
+    ],
+)
+def test_retries_stop(serve, sleeps, response, max_tries, tries):
+    """After the last try, or at once if the failure isn't transient."""
+    sent = serve(**response)
+    update_config(retry_max_tries=max_tries)
+    with pytest.raises(ConnectionError, match="Failed to download"):
+        get_downloader().download("nflverse-data", "a/b")
+    assert len(sent) == tries
+    assert len(sleeps) == tries - 1
 
 
 @pytest.mark.parametrize("format", list(DataFormat))

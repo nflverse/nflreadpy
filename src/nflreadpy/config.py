@@ -48,6 +48,7 @@ class NflreadpyConfig(BaseSettings):
         - NFLREADPY_CACHE_DURATION: Cache duration in seconds
         - NFLREADPY_VERBOSE: Enable verbose output (true/false)
         - NFLREADPY_TIMEOUT: HTTP request timeout in seconds
+        - NFLREADPY_RETRY_MAX_TRIES: Maximum number of tries for a download
         - NFLREADPY_USER_AGENT: Custom user agent string
 
     Example:
@@ -90,6 +91,12 @@ class NflreadpyConfig(BaseSettings):
     timeout: int = Field(
         default=30,
         description="HTTP request timeout in seconds. How long to wait for server responses before giving up. Increase for slow connections.",
+    )
+
+    retry_max_tries: int = Field(
+        default=3,
+        ge=1,
+        description="Maximum number of tries for a download that fails with a network error or one of the HTTP status codes 404, 408, 429, 500, 502, 503 and 504. Set to 1 to turn retries off.",
     )
 
     user_agent: str = Field(
@@ -137,6 +144,7 @@ def update_config(**kwargs: Any) -> None:
             - cache_duration: Cache duration in seconds (int)
             - verbose: Enable verbose output (bool)
             - timeout: HTTP timeout in seconds (int)
+            - retry_max_tries: Maximum number of tries for a download (int)
             - user_agent: Custom user agent string (str)
 
     Raises:

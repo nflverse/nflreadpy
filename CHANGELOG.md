@@ -1,3 +1,9 @@
+# nflreadpy devel
+
+* `clean_player_names()` now also removes the suffixes "Jr" and "Sr" without a period, and curly apostrophes (e.g. in "Le’Veon Bell"), matching nflreadr. (nflverse/nflreadr#351)
+
+---
+
 # nflreadpy v0.2.0
 Release date: 2026-12-22
 

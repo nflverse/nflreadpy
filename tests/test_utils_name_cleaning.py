@@ -115,7 +115,11 @@ def test_invalid_arguments_raise(args, match):
     [
         ("A.J. Green", "AJ Green"),
         ("Odell Beckham Jr.  ", "Odell Beckham"),
+        ("Odell Beckham Jr", "Odell Beckham"),
+        ("Steve Smith Sr", "Steve Smith"),
         ("Le'Veon Bell Sr.", "LeVeon Bell"),
+        ("Le\u2019Veon Bell", "LeVeon Bell"),
+        ("Le\u02bcVeon Bell", "LeVeon Bell"),
         ("Robert Griffin III", "Robert Griffin"),
         ("Will Fuller V", "Will Fuller"),
         ("Trubisky,      Mitch", "Mitchell Trubisky"),
@@ -123,9 +127,8 @@ def test_invalid_arguments_raise(args, match):
         ("LENO JR., CHARLES", "CHARLES LENO"),
         ("Audric Estimé", "Audric Estime"),
         ("Cameron Ward", "Cam Ward"),
-        # Like in nflreadr, only one suffix is removed, and "Jr" needs a period
+        # Like in nflreadr, only one suffix is removed
         ("Henry Ruggs III Jr.", "Henry Ruggs III"),
-        ("Odell Beckham Jr", "Odell Beckham Jr"),
         ("", ""),
     ],
 )
@@ -141,6 +144,7 @@ def test_clean_player_names_options():
     assert clean("Elliott, Zeke", use_name_database=False) == "Zeke Elliott"
     assert clean("Willie Gay, Jr.", convert_lastfirst=False) == "Willie Gay"
     assert clean("José Ramírez", convert_to_ascii=False) == "José Ramírez"
+    assert clean("Le\u2019Veon Bell", convert_to_ascii=False) == "LeVeon Bell"
 
 
 def test_clean_player_names_ascii():

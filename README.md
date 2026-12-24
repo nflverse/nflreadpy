@@ -118,6 +118,7 @@ export NFLREADPY_CACHE_DURATION=86400 # Cache duration in seconds
 
 export NFLREADPY_VERBOSE='False' # Enable verbose output (true/false)
 export NFLREADPY_TIMEOUT=30 # HTTP request timeout in seconds
+export NFLREADPY_RETRY_MAX_TRIES=3 # Maximum number of tries for a download (1 turns retries off)
 export NFLREADPY_USER_AGENT='nflreadpy/v0.1.1' # Custom user agent string
 ```
 
@@ -132,6 +133,7 @@ update_config(
     cache_duration=86400,
     verbose=False,
     timeout=30,
+    retry_max_tries=3,
     user_agent="nflreadpy/v0.1.1",
 )
 ```

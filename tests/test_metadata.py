@@ -47,6 +47,12 @@ class FakeResponse:
         self.content = content
         self.headers = {}
 
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *args):
+        pass
+
     def raise_for_status(self):
         return None
 

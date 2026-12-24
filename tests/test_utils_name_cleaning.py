@@ -147,6 +147,12 @@ def test_clean_player_names_options():
     assert clean("Le\u2019Veon Bell", convert_to_ascii=False) == "LeVeon Bell"
 
 
+def test_player_name_mapping_keys():
+    """Cleaning doesn't change the names in the mapping before the lookup."""
+    names = nfl.player_name_mapping()["name"].to_list()
+    assert nfl.clean_player_names(names, use_name_database=False) == names
+
+
 def test_clean_player_names_ascii():
     """Latin letters become ASCII, also if decomposed. Other scripts are kept."""
     names = ["Bjørn Æther", "Łukasz Groß", "Jose\u0301", "Müller–Meyer", "Андрей"]

@@ -13,6 +13,11 @@ jobs:
 
     name: Upload to PyPI
 
+    permissions:
+      contents: read
+      # Required for Trusted Publishing
+      id-token: write
+
     env:
       UV_PYTHON: "3.10"
 

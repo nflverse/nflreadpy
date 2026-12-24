@@ -63,7 +63,7 @@ def load_player_stats(
         <https://nflreadr.nflverse.com/reference/load_player_stats.html>
 
     Data Dictionary:
-        <https://nflreadr.nflverse.com/articles/dictionary_player_stats.html>
+        <https://nflverse.com/dictionary/#player_stats_week>
     """
     return _load_stats("player", seasons, summary_level)
 
@@ -88,6 +88,6 @@ def load_team_stats(
         <https://nflreadr.nflverse.com/reference/load_team_stats.html>
 
     Data Dictionary:
-        <https://nflreadr.nflverse.com/articles/dictionary_team_stats.html>
+        <https://nflverse.com/dictionary/#team_stats_week>
     """
     return _load_stats("team", seasons, summary_level)

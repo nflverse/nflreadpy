@@ -42,6 +42,8 @@ def load_pfr_advstats(
        - [example of advanced passing season-level stats](https://www.pro-football-reference.com/years/2025/passing_advanced.htm)
        - [example of advanced passing week-level stats](https://www.pro-football-reference.com/boxscores/202509040phi.htm#all_passing_advanced)
 
+    Data Dictionary:
+        <https://nflverse.com/dictionary/#pfr_passing>
     """
     # Validate stat_type
     if stat_type not in ["pass", "rush", "rec", "def"]:

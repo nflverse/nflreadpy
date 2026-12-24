@@ -22,7 +22,7 @@ def load_rosters(seasons: int | list[int] | bool | None = None) -> pl.DataFrame:
         <https://nflreadr.nflverse.com/reference/load_rosters.html>
 
     Data Dictionary:
-        <https://nflreadr.nflverse.com/articles/dictionary_rosters.html>
+        <https://nflverse.com/dictionary/#rosters>
     """
     seasons = resolve_seasons(seasons, get_current_season(roster=True), min_season=1920)
     return download_seasons("nflverse-data", "rosters/roster_{season}", seasons)

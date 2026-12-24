@@ -22,6 +22,6 @@ def load_players() -> pl.DataFrame:
         <https://nflreadr.nflverse.com/reference/load_players.html>
 
     Data Dictionary:
-        <https://nflreadr.nflverse.com/articles/dictionary_players.html>
+        <https://nflverse.com/dictionary/#players>
     """
     return get_downloader().download("nflverse-data", "players/players")

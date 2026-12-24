@@ -25,6 +25,9 @@ def load_officials(seasons: int | list[int] | bool | None = True) -> pl.DataFram
 
     See Also:
         <https://nflreadr.nflverse.com/reference/load_officials.html>
+
+    Data Dictionary:
+        <https://nflverse.com/dictionary/#officials>
     """
     if seasons is not True:
         seasons = resolve_seasons(seasons, get_current_season(), min_season=2001)

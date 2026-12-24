@@ -26,7 +26,7 @@ def load_draft_picks(seasons: int | list[int] | bool | None = True) -> pl.DataFr
         <https://nflreadr.nflverse.com/reference/load_draft_picks.html>
 
     Data Dictionary:
-        <https://nflreadr.nflverse.com/articles/dictionary_draft_picks.html>
+        <https://nflverse.com/dictionary/#draft_picks>
     """
     df = get_downloader().download("nflverse-data", "draft_picks/draft_picks")
     if seasons is True:

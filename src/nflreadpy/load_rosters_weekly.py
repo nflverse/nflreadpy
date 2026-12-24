@@ -25,7 +25,7 @@ def load_rosters_weekly(seasons: int | list[int] | bool | None = None) -> pl.Dat
         <https://nflreadr.nflverse.com/reference/load_rosters_weekly.html>
 
     Data Dictionary:
-        <https://nflreadr.nflverse.com/articles/dictionary_roster_status.html>
+        <https://nflverse.com/dictionary/#rosters.status>
     """
     seasons = resolve_seasons(seasons, get_current_season(roster=True), min_season=2002)
     return download_seasons(

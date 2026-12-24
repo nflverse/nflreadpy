@@ -24,7 +24,7 @@ def load_combine(seasons: int | list[int] | bool | None = True) -> pl.DataFrame:
         <https://nflreadr.nflverse.com/reference/load_combine.html>
 
     Data Dictionary:
-        <https://nflreadr.nflverse.com/articles/dictionary_combine.html>
+        <https://nflverse.com/dictionary/#combine>
     """
     df = get_downloader().download("nflverse-data", "combine/combine")
     if seasons is True:

@@ -24,7 +24,7 @@ def load_schedules(seasons: int | list[int] | bool | None = True) -> pl.DataFram
         <https://nflreadr.nflverse.com/reference/load_schedules.html>
 
     Data Dictionary:
-        <https://nflreadr.nflverse.com/articles/dictionary_schedules.html>
+        <https://nflverse.com/dictionary/#schedules>
     """
     df = get_downloader().download("nflverse-data", "schedules/games")
     if seasons is not True:

@@ -38,7 +38,7 @@ def load_espn_qbr(
         <https://github.com/nflverse/nflverse-qbr>
 
     Data Dictionary:
-        <https://nflreadr.nflverse.com/articles/dictionary_espn_qbr.html>
+        <https://nflverse.com/dictionary/#espn_qbr>
     """
     if summary_type not in ["season", "week"]:
         raise ValueError("summary_type must be 'season' or 'week'")

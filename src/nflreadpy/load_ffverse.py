@@ -19,6 +19,9 @@ def load_ff_playerids() -> pl.DataFrame:
 
     See Also:
         <https://nflreadr.nflverse.com/reference/load_ff_playerids.html>
+
+    Data Dictionary:
+        <https://nflverse.com/dictionary/#ff_playerids>
     """
     return get_downloader().download(
         "dynastyprocess", "db_playerids", format=DataFormat.CSV
@@ -40,6 +43,9 @@ def load_ff_rankings(type: Literal["draft", "week", "all"] = "draft") -> pl.Data
 
     See Also:
         <https://nflreadr.nflverse.com/reference/load_ff_rankings.html>
+
+    Data Dictionary:
+        <https://nflverse.com/dictionary/#ff_rankings>
     """
     downloader = get_downloader()
 
@@ -93,6 +99,9 @@ def load_ff_opportunity(
 
     See Also:
         <https://nflreadr.nflverse.com/reference/load_ff_opportunity.html>
+
+    Data Dictionary:
+        <https://nflverse.com/dictionary/#ff_opportunity_weekly>
     """
     # Validate parameters
     valid_stat_types = ["weekly", "pbp_pass", "pbp_rush"]

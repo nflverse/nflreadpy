@@ -25,7 +25,7 @@ def load_snap_counts(seasons: int | list[int] | bool | None = None) -> pl.DataFr
         <https://nflreadr.nflverse.com/reference/load_snap_counts.html>
 
     Data Dictionary:
-        <https://nflreadr.nflverse.com/articles/dictionary_snap_counts.html>
+        <https://nflverse.com/dictionary/#snap_counts>
     """
     seasons = resolve_seasons(seasons, get_current_season(), min_season=2012)
     return download_seasons(

@@ -17,6 +17,6 @@ def load_contracts() -> pl.DataFrame:
         <https://nflreadr.nflverse.com/reference/load_contracts.html>
 
     Data Dictionary:
-        <https://nflreadr.nflverse.com/articles/dictionary_contracts.html>
+        <https://nflverse.com/dictionary/#contracts>
     """
     return get_downloader().download("nflverse-data", "contracts/historical_contracts")

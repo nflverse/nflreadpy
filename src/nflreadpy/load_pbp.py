@@ -22,7 +22,7 @@ def load_pbp(seasons: int | list[int] | bool | None = None) -> pl.DataFrame:
         <https://nflreadr.nflverse.com/reference/load_pbp.html>
 
     Data Dictionary:
-        <https://nflreadr.nflverse.com/articles/dictionary_pbp.html>
+        <https://nflverse.com/dictionary/#pbp>
     """
     seasons = resolve_seasons(seasons, get_current_season(), min_season=1999)
     return download_seasons("nflverse-data", "pbp/play_by_play_{season}", seasons)

@@ -24,7 +24,7 @@ def load_trades(seasons: int | list[int] | bool | None = True) -> pl.DataFrame:
         <https://nflreadr.nflverse.com/reference/load_trades.html>
 
     Data Dictionary:
-        <https://nflreadr.nflverse.com/articles/dictionary_trades.html>
+        <https://nflverse.com/dictionary/#trades>
     """
     df = get_downloader().download("nflverse-data", "trades/trades")
     if seasons is True:

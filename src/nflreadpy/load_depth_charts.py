@@ -25,7 +25,7 @@ def load_depth_charts(seasons: int | list[int] | bool | None = None) -> pl.DataF
         <https://nflreadr.nflverse.com/reference/load_depth_charts.html>
 
     Data Dictionary:
-        <https://nflreadr.nflverse.com/articles/dictionary_depth_charts.html>
+        <https://nflverse.com/dictionary/#depth_charts>
     """
     seasons = resolve_seasons(seasons, get_current_season(roster=True), min_season=2001)
     return download_seasons(

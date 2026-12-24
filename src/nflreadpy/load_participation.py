@@ -33,7 +33,7 @@ def load_participation(
         <https://nflreadr.nflverse.com/reference/load_participation.html>
 
     Data Dictionary:
-        <https://nflreadr.nflverse.com/articles/dictionary_participation.html>
+        <https://nflverse.com/dictionary/#participation>
     """
     # we expect to have participation data available after the final week of the
     # season from FTN

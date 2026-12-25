@@ -24,7 +24,8 @@ def load_transactions(seasons: int | list[int] | bool | None = None) -> pl.DataF
                 If int or list of ints, loads specified season(s).
                 A season is the league year, which starts in March, so
                 transactions in January and February usually belong to the
-                previous season.
+                previous season. A new season is available from March 15, even
+                if the league year starts a few days earlier.
 
     Returns:
         Polars DataFrame with one row per transaction.

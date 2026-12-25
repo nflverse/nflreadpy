@@ -1,5 +1,6 @@
 # nflreadpy devel
 
+* Added `load_transactions()` to load player transactions since 1990: signings, trades, waivers, reserve list moves, terminations and others, matching nflreadr. (nflverse/nflreadr#355)
 * Downloads now retry network errors and the HTTP status codes 404, 408, 429, 500, 502, 503 and 504, with up to three tries by default, matching nflreadr. GitHub sometimes answers 404 for a release asset for a moment, e.g. while it is replaced. Change the number of tries with `update_config(retry_max_tries=...)` or `NFLREADPY_RETRY_MAX_TRIES`. (nflverse/nflreadr#332)
 * `clean_player_names()` now also removes the suffixes "Jr" and "Sr" without a period, and curly apostrophes (e.g. in "Le’Veon Bell"), matching nflreadr. (nflverse/nflreadr#351)
 * `clean_player_names()` now converts "Elerson G. Smith" to "Elerson Smith", matching nflreadr. The period kept the name from matching its entry in `player_name_mapping()`. (nflverse/nflreadr#353)

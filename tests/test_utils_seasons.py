@@ -20,6 +20,7 @@ SEASONAL_LOADERS = [
     (nfl.load_rosters, 1920, "rosters/roster_{}", True, True),
     (nfl.load_rosters_weekly, 2002, "weekly_rosters/roster_weekly_{}", True, True),
     (nfl.load_depth_charts, 2001, "depth_charts/depth_charts_{}", True, True),
+    (nfl.load_transactions, 1990, "transactions/transactions_{}", True, True),
     (nfl.load_injuries, 2009, "injuries/injuries_{}", False, True),
     (nfl.load_snap_counts, 2012, "snap_counts/snap_counts_{}", False, False),
     (nfl.load_ftn_charting, 2022, "ftn_charting/ftn_charting_{}", False, False),

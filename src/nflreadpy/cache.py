@@ -49,7 +49,7 @@ def _cache_files(directory: Path) -> list[Path]:
     return [
         path
         for path in directory.glob("*.parquet")
-        if re.fullmatch(r"[0-9a-f]{32}", path.stem) and path.is_file()
+        if re.fullmatch(r"[0-9a-f]{32}\.parquet", path.name) and path.is_file()
     ]
 
 

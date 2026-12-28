@@ -84,7 +84,10 @@ class NflreadpyConfig(BaseSettings):
     @field_validator("cache_dir")
     @classmethod
     def _expand_cache_dir(cls, value: Path) -> Path:
-        return value.expanduser()
+        try:
+            return value.expanduser()
+        except RuntimeError as exc:
+            raise ValueError(f"Cannot expand cache_dir {value!s}") from exc
 
     # Progress and logging
     verbose: bool = Field(

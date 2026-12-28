@@ -153,3 +153,13 @@ def test_cache_dir_expands_home_on_read_and_update(monkeypatch, tmp_path):
     assert get_config().cache_dir == tmp_path / "my_cache_dir"
     update_config(cache_dir="~/other")
     assert get_config().cache_dir == tmp_path / "other"
+
+
+def test_unknown_home_reports_cache_dir(monkeypatch):
+    def unknown_user(self):
+        raise RuntimeError("Could not determine home directory.")
+
+    with monkeypatch.context() as patch:
+        patch.setattr(Path, "expanduser", unknown_user)
+        with pytest.raises(ValidationError, match="~missing-nflreadpy-user"):
+            update_config(cache_dir="~missing-nflreadpy-user/data")

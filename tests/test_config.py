@@ -143,3 +143,13 @@ def test_reset_config_reads_environment_variables_again(monkeypatch):
     update_config(timeout=5)
     reset_config()
     assert get_config().timeout == 99
+
+
+def test_cache_dir_expands_home_on_read_and_update(monkeypatch, tmp_path):
+    monkeypatch.setenv("HOME", str(tmp_path))
+    monkeypatch.setenv("USERPROFILE", str(tmp_path))
+    monkeypatch.setenv("NFLREADPY_CACHE_DIR", "~/my_cache_dir")
+    reset_config()
+    assert get_config().cache_dir == tmp_path / "my_cache_dir"
+    update_config(cache_dir="~/other")
+    assert get_config().cache_dir == tmp_path / "other"

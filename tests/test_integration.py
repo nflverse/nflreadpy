@@ -259,6 +259,14 @@ class TestStaticDataLoaders:
         assert isinstance(df, pl.DataFrame)
         assert len(df) > 0
 
+    def test_load_transactions(self):
+        """Test load_transactions with the first and a recent season."""
+        df = nfl.load_transactions([1990, 2025])
+        assert isinstance(df, pl.DataFrame)
+        assert df["season"].unique().sort().to_list() == [1990, 2025]
+        assert df.schema["date"] == pl.Date
+        assert df["esb_id"].null_count() == 0
+
     def test_load_contracts(self):
         """Test load_contracts function."""
         df = nfl.load_contracts()

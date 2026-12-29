@@ -85,6 +85,7 @@ pbp_pandas = pbp.to_pandas()
 - `load_combine()` - nfl combine results
 - `load_depth_charts()` - depth charts
 - `load_trades()` - trades
+- `load_transactions()` - signings, trades, waivers, reserve list moves, and other transactions
 - `load_pfr_advstats()` - advanced stats from Pro Football Reference
 - `load_ff_playerids()` - ffverse/dynastyprocess player ids
 - `load_ff_rankings()` - fantasypros rankings

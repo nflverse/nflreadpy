@@ -36,6 +36,7 @@ from .load_snap_counts import load_snap_counts
 from .load_stats import load_player_stats, load_team_stats
 from .load_teams import load_teams
 from .load_trades import load_trades
+from .load_transactions import load_transactions
 from .metadata import get_metadata
 from .utils_date import get_current_season, get_current_week
 from .utils_gameid import nflverse_game_id
@@ -61,6 +62,7 @@ __all__ = [
     "load_combine",
     "load_depth_charts",
     "load_trades",
+    "load_transactions",
     "load_ftn_charting",
     "load_espn_qbr",
     "load_rosters_weekly",

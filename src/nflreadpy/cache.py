@@ -27,6 +27,7 @@ Examples:
 """
 
 import hashlib
+import re
 import time
 import warnings
 from contextlib import suppress
@@ -41,6 +42,15 @@ from .metadata import (
     copy_metadata,
     read_file_metadata,
 )
+
+
+def _cache_files(directory: Path) -> list[Path]:
+    """Only count or clear files with the names written by CacheManager."""
+    return [
+        path
+        for path in directory.glob("*.parquet")
+        if re.fullmatch(r"[0-9a-f]{32}\.parquet", path.name) and path.is_file()
+    ]
 
 
 class CacheManager:
@@ -196,7 +206,7 @@ class CacheManager:
         if config.cache_mode == CacheMode.FILESYSTEM:
             cache_dir = config.cache_dir
             if cache_dir.exists():
-                for cache_file in cache_dir.glob("*.parquet"):
+                for cache_file in _cache_files(cache_dir):
                     cache_file.unlink()
 
     def size(self) -> dict[str, int | float]:
@@ -220,7 +230,7 @@ class CacheManager:
         if config.cache_mode == CacheMode.FILESYSTEM:
             cache_dir = config.cache_dir
             if cache_dir.exists():
-                cache_files = list(cache_dir.glob("*.parquet"))
+                cache_files = _cache_files(cache_dir)
                 result["filesystem_entries"] = len(cache_files)
                 result["filesystem_size_mb"] = sum(
                     f.stat().st_size for f in cache_files

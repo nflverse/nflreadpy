@@ -6,7 +6,7 @@ from pathlib import Path
 from typing import Any
 
 from platformdirs import user_cache_dir
-from pydantic import Field
+from pydantic import Field, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -80,6 +80,14 @@ class NflreadpyConfig(BaseSettings):
         default=86400,
         description="How long to keep cached data before re-downloading, in seconds. Default is 86400 (24 hours). Set to 0 to always refresh.",
     )
+
+    @field_validator("cache_dir")
+    @classmethod
+    def _expand_cache_dir(cls, value: Path) -> Path:
+        try:
+            return value.expanduser()
+        except RuntimeError as exc:
+            raise ValueError(f"Cannot expand cache_dir {value!s}") from exc
 
     # Progress and logging
     verbose: bool = Field(
@@ -161,7 +169,7 @@ def update_config(**kwargs: Any) -> None:
 
         # Disable caching and increase timeout
         update_config(
-            cache_mode="off"
+            cache_mode="off",
             timeout=60
         )
         ```

@@ -91,3 +91,25 @@ def test_expired_entries_are_removed(monkeypatch, cache_mode):
     size = cache.size()
     assert size["memory_entries"] == 0
     assert size.get("filesystem_entries", 0) == 0
+
+
+def test_clear_cache_in_home_directory(monkeypatch, tmp_path):
+    monkeypatch.setenv("HOME", str(tmp_path))
+    monkeypatch.setenv("USERPROFILE", str(tmp_path))
+    monkeypatch.chdir(tmp_path)
+    update_config(cache_mode="filesystem", cache_dir="~/data")
+    cache = get_cache_manager()
+    cache.set(URL, pl.DataFrame({"a": [1]}))
+    export = tmp_path / "data" / "stats.parquet"
+    pl.DataFrame({"b": [2]}).write_parquet(export)
+    dataset = export.with_name("c" * 32 + ".parquet")
+    dataset.mkdir()
+    other = export.with_name("d" * 32 + ".PARQUET")
+    other.touch()
+
+    assert cache.size()["filesystem_entries"] == 1
+    nfl.clear_cache()
+    assert cache.get(URL) is None
+    assert dataset.is_dir()
+    assert other.is_file()
+    assert pl.read_parquet(export)["b"].item() == 2

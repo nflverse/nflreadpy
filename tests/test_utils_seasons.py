@@ -1,9 +1,12 @@
 """Tests for the `seasons` argument of the load functions, without network access."""
 
+import io
+import time
 from datetime import date
 
 import polars as pl
 import pytest
+import requests
 
 import nflreadpy as nfl
 from nflreadpy import utils_date
@@ -156,3 +159,87 @@ def test_filter_seasons_keeps_metadata():
     filtered = filter_seasons(df, [2024])
     assert filtered["season"].to_list() == [2024]
     assert attached_metadata(filtered) == {"nflverse_type": "x"}
+
+
+@pytest.fixture
+def serve_seasons(monkeypatch):
+    """Return a function that sets failures by season, and records the requests."""
+
+    def set_failures(failures):
+        requested = []
+
+        def send(self, request, **kwargs):
+            season = int(request.url.removesuffix(".parquet")[-4:])
+            requested.append(season)
+            failure = failures.get(season, 200)
+            if isinstance(failure, Exception):
+                raise failure
+            buffer = io.BytesIO()
+            pl.DataFrame({"season": [season]}).write_parquet(buffer)
+            response = requests.Response()
+            response.status_code = failure
+            response.url = request.url
+            response.raw = io.BytesIO(buffer.getvalue())
+            return response
+
+        monkeypatch.setattr(time, "sleep", lambda delay: None)
+        monkeypatch.setattr(requests.Session, "send", send)
+        return requested
+
+    return set_failures
+
+
+@pytest.mark.usefixtures("offseason")
+@pytest.mark.parametrize("loader", [nfl.load_player_stats, nfl.load_team_stats])
+class TestMissingStats:
+    """Test the stats loaders if a file is missing. The current season is 2025."""
+
+    def test_all_seasons(self, serve_seasons, loader):
+        """Test that the other seasons are returned after the retries."""
+        requested = serve_seasons({2025: 404})
+        with pytest.warns(
+            UserWarning, match="file for 2025 doesn't exist yet: .*_post_2025"
+        ) as w:
+            df = loader(True, summary_level="post")
+        assert df["season"].to_list() == list(range(1999, 2025))
+        assert requested.count(2025) == 3
+        assert [warning.filename for warning in w] == [__file__]
+
+    def test_default(self, serve_seasons, loader):
+        """Test the error if there is nothing else to return."""
+        serve_seasons({2025: 404})
+        with pytest.raises(
+            ConnectionError, match="file for 2025 doesn't exist yet: .*_post_2025"
+        ):
+            loader(summary_level="post")
+
+    @pytest.mark.parametrize("seasons", [2025, [2025], [2024, 2025]])
+    def test_explicit_season(self, serve_seasons, loader, seasons):
+        """Test that a missing season is an error if it was requested explicitly."""
+        serve_seasons({2025: 404})
+        with pytest.raises(ConnectionError, match="Failed to download .*_post_2025"):
+            loader(seasons, summary_level="post")
+
+    @pytest.mark.parametrize("seasons", [True, None])
+    @pytest.mark.parametrize(
+        "failure", [403, 500, requests.exceptions.Timeout("too slow")]
+    )
+    def test_other_failures(self, serve_seasons, loader, seasons, failure):
+        """Test that only HTTP 404 counts as a missing file."""
+        serve_seasons({2025: failure})
+        with pytest.raises(ConnectionError, match="Failed to download"):
+            loader(seasons, summary_level="post")
+
+    def test_older_season(self, serve_seasons, loader):
+        """Test that a missing file of an older season is an error."""
+        serve_seasons({2024: 404, 2025: 404})
+        with pytest.raises(ConnectionError, match="Failed to download .*_post_2024"):
+            loader(True, summary_level="post")
+
+
+@pytest.mark.usefixtures("offseason")
+def test_missing_file_other_loaders(serve_seasons):
+    """Test that the other loaders still fail."""
+    serve_seasons({2025: 404})
+    with pytest.raises(ConnectionError, match="Failed to download"):
+        nfl.load_pbp(True)

@@ -1,3 +1,9 @@
+# nflreadpy devel
+
+* `load_player_stats()` and `load_team_stats()` with `seasons=True` now warn and return the other seasons if there is no file for the current season yet, e.g. for `summary_level="post"` before the playoffs. With `seasons=None`, the error now says that the file doesn't exist yet. (#110)
+
+---
+
 # nflreadpy v0.2.1
 Release date: 2026-12-29
 

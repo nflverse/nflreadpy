@@ -19,7 +19,8 @@ def _load_stats(
     Args:
         stat_type: Type of stats ("player" or "team").
         seasons: Season(s) to load. If None, loads current season.
-                If True, loads all available data.
+                If True, loads all available data, and warns if there is no
+                file for the current season yet.
                 If int or list of ints, loads specified season(s).
         summary_level: Summary level ("week", "reg", "post", "reg+post").
 
@@ -35,11 +36,14 @@ def _load_stats(
     # Convert summary level for URL path
     level_str = summary_level.replace("+", "")  # "reg+post" becomes "regpost"
 
-    seasons = resolve_seasons(seasons, get_current_season(), min_season=1999)
+    current_season = get_current_season()
+    # E.g. the postseason file is only released after the first playoff games
+    may_be_unreleased = seasons is None or seasons is True
     return download_seasons(
         "nflverse-data",
         f"stats_{stat_type}/stats_{stat_type}_{level_str}_{{season}}",
-        seasons,
+        resolve_seasons(seasons, current_season, min_season=1999),
+        unreleased_season=current_season if may_be_unreleased else None,
     )
 
 
@@ -52,12 +56,18 @@ def load_player_stats(
 
     Args:
         seasons: Season(s) to load. If None, loads current season.
-                If True, loads all available data.
+                If True, loads all available data, and warns if there is no
+                file for the current season yet.
                 If int or list of ints, loads specified season(s).
         summary_level: Summary level ("week", "reg", "post", "reg+post").
 
     Returns:
         Polars DataFrame with player statistics.
+
+    Raises:
+        ValueError: If `seasons` or `summary_level` are invalid.
+        ConnectionError: If a download fails, except for a missing file of the
+            current season with `seasons=True`.
 
     See Also:
         <https://nflreadr.nflverse.com/reference/load_player_stats.html>
@@ -77,12 +87,18 @@ def load_team_stats(
 
     Args:
         seasons: Season(s) to load. If None, loads current season.
-                If True, loads all available data.
+                If True, loads all available data, and warns if there is no
+                file for the current season yet.
                 If int or list of ints, loads specified season(s).
         summary_level: Summary level ("week", "reg", "post", "reg+post").
 
     Returns:
         Polars DataFrame with team statistics.
+
+    Raises:
+        ValueError: If `seasons` or `summary_level` are invalid.
+        ConnectionError: If a download fails, except for a missing file of the
+            current season with `seasons=True`.
 
     See Also:
         <https://nflreadr.nflverse.com/reference/load_team_stats.html>

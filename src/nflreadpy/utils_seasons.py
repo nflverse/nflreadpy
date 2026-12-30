@@ -1,10 +1,12 @@
 """Helpers for the `seasons` argument of the load functions."""
 
+import warnings
 from collections.abc import Iterable
 from operator import index
 from typing import Any
 
 import polars as pl
+import requests
 
 from .downloader import get_downloader
 from .metadata import copy_metadata
@@ -62,29 +64,59 @@ def _as_season(value: Any) -> int | None:
         return None
 
 
-def download_seasons(repository: str, path: str, seasons: list[int]) -> pl.DataFrame:
+def download_seasons(
+    repository: str,
+    path: str,
+    seasons: list[int],
+    unreleased_season: int | None = None,
+) -> pl.DataFrame:
     """Download one file per season and combine them.
 
     Args:
         repository: The repository name (e.g., 'nflverse-data').
         path: Path of the files, with `{season}` as placeholder.
         seasons: Seasons to load, from `resolve_seasons()`.
+        unreleased_season: Season whose file may not exist yet. If it is missing
+            (HTTP 404), warn and return the other seasons.
 
     Returns:
         The combined data with the metadata of the last file.
+
+    Raises:
+        ConnectionError: If a download fails, except for a missing file of
+            `unreleased_season` when there are other seasons.
     """
     if not seasons:
         raise ValueError("`seasons` must contain at least one season")
 
     downloader = get_downloader()
-    dataframes = [
-        downloader.download(repository, path.format(season=season))
-        for season in seasons
-    ]
+    dataframes = []
+    for season in seasons:
+        file = path.format(season=season)
+        try:
+            dataframes.append(downloader.download(repository, file))
+        except ConnectionError as e:
+            if season != unreleased_season or not _is_missing_file(e):
+                raise
+            message = f"The file for {season} doesn't exist yet: {file}"
+            if len(seasons) == 1:
+                raise ConnectionError(message) from e
+            # Point to the call of the load function
+            warnings.warn(f"{message}. Returning the other seasons.", stacklevel=4)
     if len(dataframes) == 1:
         return dataframes[0]
     combined = pl.concat(dataframes, how="diagonal_relaxed")
     return copy_metadata(dataframes[-1], combined)
+
+
+def _is_missing_file(error: ConnectionError) -> bool:
+    """Check if a download failed with HTTP 404."""
+    cause = error.__cause__
+    return (
+        isinstance(cause, requests.exceptions.HTTPError)
+        and cause.response is not None
+        and cause.response.status_code == 404
+    )
 
 
 def filter_seasons(df: pl.DataFrame, seasons: list[int]) -> pl.DataFrame:

@@ -73,7 +73,9 @@ def get_metadata(df: pl.DataFrame) -> dict[str, str]:
         df: A DataFrame returned by one of the `load_*()` functions.
 
     Returns:
-        Dictionary with `nflverse_type` and `nflverse_timestamp`. Empty for
+        Dictionary with `nflverse_type` and `nflverse_timestamp`. Some data,
+        e.g. play-by-play, also has the version of the package that built it,
+        as `nflverse_nflfastR_version` (missing in older files). Empty for
         csv files, parquet files without metadata and frames not loaded by
         nflreadpy.
 

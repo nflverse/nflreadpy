@@ -79,6 +79,36 @@ def test_download_csv(serve):
     assert df.equals(DATA)
 
 
+def test_csv_types(serve):
+    """IDs keep leading zeros, and types don't depend on the first rows."""
+    rows = "1,NA,NA\n" + "NA,NA,NA\n" * 200 + "0123,2001-08-31,5\n"
+    serve(("id,date,late\n" + rows).encode())
+    df = get_downloader().download(
+        "dynastyprocess",
+        "file",
+        format=DataFormat.CSV,
+        csv_types={"id": pl.String, "date": pl.Date, "not_in_file": pl.String},
+    )
+    assert df.schema == {"id": pl.String, "date": pl.Date, "late": pl.Int64}
+    assert df["id"][-1] == "0123"
+
+
+@pytest.mark.parametrize("cache_mode", ["memory", "filesystem"])
+def test_csv_types_are_part_of_the_cache_key(serve, cache_mode):
+    update_config(cache_mode=cache_mode)
+    sent = serve(b"id\n0123\n")
+
+    def load(csv_types):
+        return get_downloader().download(
+            "dynastyprocess", "file", format=DataFormat.CSV, csv_types=csv_types
+        )
+
+    assert load(None)["id"].to_list() == [123]
+    assert load({"id": pl.String})["id"].to_list() == ["0123"]
+    assert load({"id": pl.String})["id"].to_list() == ["0123"]
+    assert len(sent) == 2
+
+
 def test_config_is_used_for_requests(serve):
     sent = serve(to_parquet(DATA))
     update_config(user_agent="test agent", timeout=5)

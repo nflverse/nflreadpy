@@ -9,6 +9,49 @@ from .downloader import get_downloader
 from .utils_date import get_current_season
 from .utils_seasons import download_seasons, resolve_seasons
 
+# DynastyProcess publishes these files as csv, which doesn't store types. Use the
+# types that nflreadr returns for IDs and dates. As numbers, IDs would lose leading
+# zeros.
+_PLAYERIDS_TYPES: dict[str, type[pl.DataType]] = {
+    "mfl_id": pl.String,
+    "sportradar_id": pl.String,
+    "fantasypros_id": pl.String,
+    "gsis_id": pl.String,
+    "pff_id": pl.String,
+    "sleeper_id": pl.String,
+    "nfl_id": pl.String,
+    "espn_id": pl.String,
+    "yahoo_id": pl.String,
+    "fleaflicker_id": pl.String,
+    "cbs_id": pl.String,
+    "pfr_id": pl.String,
+    "cfbref_id": pl.String,
+    "rotowire_id": pl.String,
+    "rotoworld_id": pl.String,
+    "ktc_id": pl.String,
+    "stats_id": pl.String,
+    "stats_global_id": pl.String,
+    "fantasy_data_id": pl.String,
+    "swish_id": pl.String,
+    "birthdate": pl.Date,
+}
+# The numbers are the ones that `type="all"` returns as floats
+_RANKINGS_TYPES: dict[str, type[pl.DataType]] = {
+    "id": pl.String,
+    "fantasypros_id": pl.String,
+    "sportsdata_id": pl.String,
+    "yahoo_id": pl.String,
+    "cbs_id": pl.String,
+    "player_opponent_id": pl.String,
+    "scrape_date": pl.Date,
+    "best": pl.Float64,
+    "worst": pl.Float64,
+    "rank_delta": pl.Float64,
+    "player_owned_avg": pl.Float64,
+    "player_owned_espn": pl.Float64,
+    "player_owned_yahoo": pl.Float64,
+}
+
 
 def load_ff_playerids() -> pl.DataFrame:
     """
@@ -24,7 +67,10 @@ def load_ff_playerids() -> pl.DataFrame:
         <https://nflverse.com/dictionary/#ff_playerids>
     """
     return get_downloader().download(
-        "dynastyprocess", "db_playerids", format=DataFormat.CSV
+        "dynastyprocess",
+        "db_playerids",
+        format=DataFormat.CSV,
+        csv_types=_PLAYERIDS_TYPES,
     )
 
 
@@ -64,7 +110,12 @@ def load_ff_rankings(type: Literal["draft", "week", "all"] = "draft") -> pl.Data
     if type == "all":
         df = downloader.download("dynastyprocess", filename)
     else:
-        df = downloader.download("dynastyprocess", filename, format=DataFormat.CSV)
+        df = downloader.download(
+            "dynastyprocess",
+            filename,
+            format=DataFormat.CSV,
+            csv_types=_RANKINGS_TYPES,
+        )
 
     return df
 

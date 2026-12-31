@@ -278,18 +278,30 @@ class TestStaticDataLoaders:
         df = nfl.load_ff_playerids()
         assert isinstance(df, pl.DataFrame)
         assert len(df) >= 0
+        ids = [column for column in df.columns if column.endswith("_id")]
+        assert {df.schema[column] for column in ids} == {pl.String}
+        assert df.schema["birthdate"] == pl.Date
 
     def test_load_ff_rankings_draft(self):
         """Test load_ff_rankings with draft type."""
         df = nfl.load_ff_rankings("draft")
         assert isinstance(df, pl.DataFrame)
         assert len(df) >= 0
+        assert df.schema["id"] == pl.String
+        assert df.schema["scrape_date"] == pl.Date
+        numbers = ["best", "worst", "rank_delta", "player_owned_avg"]
+        # These have no values since August 2024
+        numbers += ["player_owned_espn", "player_owned_yahoo"]
+        assert {df.schema[column] for column in numbers} == {pl.Float64}
 
     def test_load_ff_rankings_week(self):
         """Test load_ff_rankings with week type."""
         df = nfl.load_ff_rankings("week")
         assert isinstance(df, pl.DataFrame)
         assert len(df) >= 0
+        assert df.schema["fantasypros_id"] == pl.String
+        assert df.schema["scrape_date"] == pl.Date
+        assert df.schema["best"] == df.schema["worst"] == pl.Float64
 
     def test_load_ff_rankings_all(self):
         """Test load_ff_rankings with all type."""

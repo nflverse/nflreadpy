@@ -1,3 +1,9 @@
+# nflreadpy devel
+
+* **Breaking change:** `load_ff_playerids()` and `load_ff_rankings()` now return all IDs as strings, matching nflreadr, and `birthdate` and `scrape_date` of the csv files as dates. Before, most IDs were integers, so 225 `mfl_id`s lost their leading zeros. Compare IDs with strings now, e.g. `pl.col("espn_id") == "3139477"`. The draft and weekly rankings also return `best`, `worst`, `rank_delta` (draft only) and the `player_owned_*` columns as floats, like `type="all"`. (#23, #25)
+
+---
+
 # nflreadpy v0.2.1
 Release date: 2026-12-29
 

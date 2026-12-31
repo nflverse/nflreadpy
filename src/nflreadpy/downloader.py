@@ -2,6 +2,7 @@
 
 import random
 import time
+from collections.abc import Mapping
 from urllib.parse import urljoin
 
 import polars as pl
@@ -126,22 +127,36 @@ class NflverseDownloader:
                     )
             time.sleep(delay)
 
-    def _parse(self, url: str, content: bytes) -> pl.DataFrame:
+    def _parse(
+        self, url: str, content: bytes, csv_types: Mapping[str, type[pl.DataType]]
+    ) -> pl.DataFrame:
         """Parse a file. `_build_url()` only returns parquet and csv URLs."""
         try:
             if url.endswith(".parquet"):
                 data = pl.read_parquet(content)
                 return attach_metadata(data, read_file_metadata(content))
-            return pl.read_csv(content, null_values=["NA", "NULL", ""])
+            # Old Polars versions misread overrides of columns that don't exist
+            columns = pl.read_csv(content, n_rows=0, infer_schema_length=0).columns
+            # Use all rows to guess the types of columns that aren't in `csv_types`
+            return pl.read_csv(
+                content,
+                null_values=["NA", "NULL", ""],
+                schema_overrides={c: t for c, t in csv_types.items() if c in columns},
+                infer_schema_length=None,
+            )
         except pl.exceptions.PolarsError as e:
             raise ValueError(f"Failed to parse data from {url}: {e}") from e
 
-    def _download_file(self, url: str) -> pl.DataFrame:
+    def _download_file(
+        self, url: str, csv_types: Mapping[str, type[pl.DataType]]
+    ) -> pl.DataFrame:
         """Get a data file from the cache, or download and cache it."""
-        data = self.cache.get(url)
+        # Cached csv data depends on the types, e.g. those of older versions
+        key = f"{url}#{csv_types}" if csv_types else url
+        data = self.cache.get(key)
         if data is None:
-            data = self._parse(url, self._fetch(url))
-            self.cache.set(url, data)
+            data = self._parse(url, self._fetch(url), csv_types)
+            self.cache.set(key, data)
         return data
 
     def download(
@@ -149,6 +164,7 @@ class NflverseDownloader:
         repository: str,
         path: str,
         format: DataFormat = DataFormat.PARQUET,
+        csv_types: Mapping[str, type[pl.DataType]] | None = None,
     ) -> pl.DataFrame:
         """
         Download data from an nflverse repository.
@@ -157,12 +173,14 @@ class NflverseDownloader:
             repository: The repository name (e.g., 'nflverse-data')
             path: The path to the data file within the repository
             format: Data format (parquet or csv)
+            csv_types: Types of csv columns, as csv files don't store them.
+                Columns that aren't in the file are ignored.
 
         Returns:
             Polars DataFrame with the requested data
         """
         url = self._build_url(repository, path, format)
-        return self._download_file(url)
+        return self._download_file(url, csv_types or {})
 
 
 # Global downloader instance
